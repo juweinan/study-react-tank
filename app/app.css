@@ -8,8 +8,212 @@
 html,
 body {
   @apply bg-white dark:bg-gray-950;
+  margin: 0;
+  height: 100%;
 
   @media (prefers-color-scheme: dark) {
     color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.app-shell {
+  height: 100vh;
+  color: #1f2937;
+  background: #f8fafc;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 0 32px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.app-brand {
+  color: #111827;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-menu-link {
+  padding: 8px 12px;
+  color: #4b5563;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.app-menu-link:hover {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.app-menu-link.active {
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.app-content {
+  padding: 32px 24px;
+  min-height: 0;
+}
+
+/* ===== 列表页：表格自动撑满剩余高度，表头固定、表体滚动 ===== */
+.list-table-card {
+  min-height: 0;
+}
+
+.list-table-card .ant-card-body {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table-card .ant-table-wrapper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table-card .ant-spin {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table-card .ant-spin-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table-card .ant-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-table-card .ant-table-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 表头固定不滚动 */
+.list-table-card .ant-table-header {
+  flex: none;
+}
+
+/* 表体撑满剩余高度并滚动（覆盖 rc-table 内联的 maxHeight） */
+.list-table-card .ant-table-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+/* 分页固定在底部，不随表体滚动 */
+.list-table-card .ant-pagination {
+  flex: none;
+  margin: 16px 0 0;
+}
+
+.page {
+  min-height: 240px;
+  padding: 32px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 5%);
+}
+
+.page h1 {
+  margin: 8px 0 16px;
+  color: #111827;
+  font-size: 32px;
+}
+
+.page p {
+  color: #64748b;
+}
+
+.page-eyebrow {
+  margin: 0;
+  color: #2563eb !important;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.item-list {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.item-list li span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: #2563eb;
+  background: #eff6ff;
+  border-radius: 50%;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .app-menu {
+    width: 100%;
+  }
+
+  .app-menu-link {
+    flex: 1;
+    text-align: center;
+  }
+
+  .app-content {
+    padding: 20px 16px;
+  }
+
+  .page {
+    padding: 24px 20px;
   }
 }

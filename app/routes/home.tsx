@@ -1,13 +1,18 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
 
-export function meta({}: Route.MetaArgs) {
+export function meta(_: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "首页" },
+    { name: "description", content: "React Router 首页" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return (
+    <section className="page">
+      <p className="page-eyebrow">首页模块</p>
+      <h1>欢迎来到首页</h1>
+      <p>这里展示首页的主要内容，可以继续接入卡片、Banner 或数据请求。</p>
+    </section>
+  );
 }
