@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { useAuthStore } from '../stores';
 
 /** 后端统一响应结构，按实际接口约定调整 */
 export interface ApiResponse<T = unknown> {
@@ -17,7 +18,10 @@ const request = axios.create({
 // 可在这里统一注入 token、租户 ID、语言等请求头
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    const { tenantCode, tenantId } = useAuthStore.getState()
     config.headers.set('service-code', 'TANK');
+    config.headers.set('tenand-id', tenantId)
+    config.headers.set('tenant-code', tenantCode)
     return config;
   },
   (error: AxiosError) => Promise.reject(error),
