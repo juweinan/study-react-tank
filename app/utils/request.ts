@@ -16,14 +16,21 @@ const request = axios.create({
 // ---------- 请求拦截器（留空） ----------
 // 可在这里统一注入 token、租户 ID、语言等请求头
 request.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => config,
+  (config: InternalAxiosRequestConfig) => {
+    config.headers.set('service-code', 'TANK');
+    return config;
+  },
   (error: AxiosError) => Promise.reject(error),
 );
 
 // ---------- 响应拦截器（留空） ----------
 // 可在这里统一处理业务错误码、401 跳转登录等
 request.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.status === 200) {
+      return response.data as ApiResponse;
+    }
+  },
   (error: AxiosError) => Promise.reject(error),
 );
 
