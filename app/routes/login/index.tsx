@@ -1,8 +1,9 @@
 import { useRef } from 'react';
+import { useNavigate } from 'react-router';
 import { Card, Form, Input, Select, Button } from 'antd';
-import type { } from 'antd';
+import type {} from 'antd';
 import { useLoaderData } from '@/routes/login/hooks';
-import { login } from '@/api';
+import { login, getUserInfo } from '@/api';
 import type { LoginPayloadDto } from '@/api/types';
 import { useAuthStore } from '@/stores';
 import { encryption } from '@/utils/encrypt';
@@ -13,8 +14,15 @@ export function meta() {
 
 export default function LoginPage() {
   const tenantIdRef = useRef<number>(0);
+
+  const navigate = useNavigate();
   const { tenants } = useLoaderData();
-  const { configTenant, configToken } = useAuthStore();
+  const { configTenant, configToken, configUserInfo } = useAuthStore();
+
+  const getUserInfoData = async () => {
+    const result = await getUserInfo();
+    configUserInfo(result.data);
+  };
 
   const onTenantChange = (_: number, option: any) => {
     tenantIdRef.current = option.id;
@@ -23,12 +31,10 @@ export default function LoginPage() {
   const onFinish = async (payload: LoginPayloadDto) => {
     const { tenantCode, ...restPayload } = payload;
     configTenant({ tenantId: tenantIdRef.current, tenantCode });
-    const result = await login(
+    const loginResult = await login(
       encryption({
         data: {
           ...restPayload,
-          type: '',
-          code: '',
           grant_type: 'password',
           scope: 'server',
           randomStr: 'blockPuzzle',
@@ -37,9 +43,11 @@ export default function LoginPage() {
         param: ['password'],
       }),
     );
-    configToken(result.data.access_token);
+    configToken(loginResult.data.access_token);
+    await getUserInfoData();
+    navigate('/list');
   };
-  const onFinishFailed = async () => { };
+  const onFinishFailed = async () => {};
 
   return (
     <div className='login w-full h-full flex justify-center items-center'>

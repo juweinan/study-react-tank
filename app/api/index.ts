@@ -1,6 +1,6 @@
 // 接口统一放在 app/api 下，按业务模块拆分文件，例如：
 import request from '@/utils/request';
-import type { ResponseDto, TenantDto, LoginPayloadDto } from '@/api/types';
+import type { ResponseDto, TenantDto, LoginPayloadDto, UserInfoDto } from '@/api/types';
 
 export function getTenantList(): Promise<ResponseDto<TenantDto[]>> {
   return request.get('/admin/tenant/list');
@@ -14,6 +14,10 @@ export function login(data: LoginPayloadDto): Promise<ResponseDto<{ access_token
       'Content-Type': 'application/x-www-form-urlencoded',
     },
   });
+}
+
+export function getUserInfo(): Promise<ResponseDto<UserInfoDto>> {
+  return request.get('/admin/user/info');
 }
 
 export {};
