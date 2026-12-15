@@ -1,35 +1,45 @@
 import { useRef } from 'react';
 import { Card, Form, Input, Select, Button } from 'antd';
 import type { } from 'antd';
-import { useLoaderData } from './hooks';
-import { login } from '../../api'
-import type { LoginPayloadDto } from '../../api/types'
-import { useAuthStore } from '../../stores'
+import { useLoaderData } from '@/routes/login/hooks';
+import { login } from '@/api';
+import type { LoginPayloadDto } from '@/api/types';
+import { useAuthStore } from '@/stores';
+import { encryption } from '@/utils/encrypt';
 
 export function meta() {
   return [{ title: '登录' }];
 }
 
 export default function LoginPage() {
-  const tenantIdRef = useRef<number>(0)
+  const tenantIdRef = useRef<number>(0);
   const { tenants } = useLoaderData();
-  const { configTenant, configToken } = useAuthStore()
+  const { configTenant, configToken } = useAuthStore();
 
   const onTenantChange = (_: number, option: any) => {
-    tenantIdRef.current = option.id
-  }
+    tenantIdRef.current = option.id;
+  };
 
   const onFinish = async (payload: LoginPayloadDto) => {
-    const { tenantCode, ...restPayload } = payload
-    configTenant({ tenantId: tenantIdRef.current, tenantCode })
-    const result = await login({
-      ...restPayload,
-      grant_type: 'password'
-    })
+    const { tenantCode, ...restPayload } = payload;
+    configTenant({ tenantId: tenantIdRef.current, tenantCode });
+    const result = await login(
+      encryption({
+        data: {
+          ...restPayload,
+          type: '',
+          code: '',
+          grant_type: 'password',
+          scope: 'server',
+          randomStr: 'blockPuzzle',
+        },
+        key: import.meta.env.VITE_PWD_ENC_KEY,
+        param: ['password'],
+      }),
+    );
+    configToken(result.data.access_token);
   };
-  const onFinishFailed = async () => { 
-  
-  };
+  const onFinishFailed = async () => { };
 
   return (
     <div className='login w-full h-full flex justify-center items-center'>
@@ -38,7 +48,11 @@ export default function LoginPage() {
           <Form.Item label={null}>
             <h2 className='text-center'>登录</h2>
           </Form.Item>
-          <Form.Item<LoginPayloadDto> name='tenantCode' label={null} rules={[{ required: true, message: '请选择租户信息!' }]}>
+          <Form.Item<LoginPayloadDto>
+            name='tenantCode'
+            label={null}
+            rules={[{ required: true, message: '请选择租户信息!' }]}
+          >
             <Select
               allowClear
               options={tenants}
@@ -48,7 +62,11 @@ export default function LoginPage() {
               onChange={onTenantChange}
             />
           </Form.Item>
-          <Form.Item<LoginPayloadDto> label={null} name='username' rules={[{ required: true, message: '请输入用户名!' }]}>
+          <Form.Item<LoginPayloadDto>
+            label={null}
+            name='username'
+            rules={[{ required: true, message: '请输入用户名!' }]}
+          >
             <Input allowClear placeholder='请输入用户名' />
           </Form.Item>
 

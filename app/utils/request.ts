@@ -1,5 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '../stores';
+import qs from 'qs';
+
+import { useAuthStore } from '@/stores';
 
 /** 后端统一响应结构，按实际接口约定调整 */
 export interface ApiResponse<T = unknown> {
@@ -20,8 +22,13 @@ request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const { tenantCode, tenantId } = useAuthStore.getState()
     config.headers.set('service-code', 'TANK');
-    config.headers.set('tenand-id', tenantId)
+    config.headers.set('tenant-id', tenantId)
     config.headers.set('tenant-code', tenantCode)
+
+    if (config.method === 'post' && config.headers.get('Content-Type') === 'application/x-www-form-urlencoded') {
+      config.data = qs.stringify(config.data);
+    }
+
     return config;
   },
   (error: AxiosError) => Promise.reject(error),
@@ -32,8 +39,10 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   (response) => {
     if (response.status === 200) {
-      return response.data as ApiResponse;
+      // 拦截器直接返回业务数据，调用方拿到的是 ApiResponse 而不是 AxiosResponse
+      return response.data as unknown as typeof response;
     }
+    return response;
   },
   (error: AxiosError) => Promise.reject(error),
 );

@@ -8,9 +8,9 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import "./app.css";
+import "@/app.css";
 import { extractStyle, StyleProvider } from "@ant-design/cssinjs";
-import { ssrCache } from "./antd-ssr";
+import { ssrCache } from "@/antd-ssr";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },

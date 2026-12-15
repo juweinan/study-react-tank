@@ -1,5 +1,6 @@
-import { create } from 'zustand'
-import type { TenantDto } from '../api/types'
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { TenantDto } from '@/api/types';
 
 interface AuthState {
   token: string;
@@ -9,11 +10,22 @@ interface AuthState {
   configTenant: (tenant: TenantDto) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  token: "",
-  tenantId: undefined,
-  tenantCode: undefined,
-  configToken: (token) => set(() => ({ token })),
-  configTenant: (tenant) => set(() => tenant)
-}))
-
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      token: '',
+      tenantId: undefined,
+      tenantCode: undefined,
+      configToken: (token) => set(() => ({ token })),
+      configTenant: (tenant) => set(() => tenant),
+    }),
+    {
+      name: 'auth-storage',
+      partialize: (state) => ({
+        token: state.token,
+        tenantId: state.tenantId,
+        tenantCode: state.tenantCode,
+      }),
+    },
+  ),
+);
