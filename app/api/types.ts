@@ -5,6 +5,19 @@ export interface ResponseDto<T> {
   msg: string;
 }
 
+/** 分页列表接口响应体 */
+export interface ResponsePageDto<T> {
+  code: string;
+  data: {
+    current: number;
+    pages: number;
+    size: number;
+    total: number;
+    records: T[];
+  };
+  msg: string;
+}
+
 /** 登录请求体 */
 export interface LoginPayloadDto {
   username?: string;
@@ -16,9 +29,9 @@ export interface LoginPayloadDto {
 export interface TenantDto {
   tenantId?: number;
   tenantCode?: string;
-  id?: number
-  name?: string
-  code?: string
+  id?: number;
+  name?: string;
+  code?: string;
 }
 
 /** 登录用户基本信息（登录成功后根据 token 获取） */
@@ -229,4 +242,55 @@ export interface MainCompanyDto {
   manageDuty: string | null;
   tradeType: string | null;
   orgIndexCode: string | null;
+}
+
+/** 储罐作业信息 */
+export interface TankWorkDto {
+  applicant: string;
+  applicantName: string;
+  applyTime: string;
+  applyUnit: string;
+  applyUnitName: string;
+  cbsWorkTrainList: unknown[] | null;
+  createByName: string | null;
+  createTime: string;
+  curPhase: string;
+  curPhaseName: string;
+  endTime: string | null;
+  extra: Record<string, unknown>;
+  flowCaseId: string;
+  id: string;
+  otherFiles: string | null;
+  otherFilesName: string | null;
+  preEndTime: string;
+  preStartTime: string;
+  startTime: string | null;
+  status: string;
+  statusName: string;
+  tankFlowId: string;
+  tankId: string;
+  tankMedium: string;
+  tankName: string;
+  tankType: string;
+  tankTypeName: string;
+  tankWorkType: string;
+  tankWorkTypeName: string;
+  updateByName: string | null;
+  updateTime: string;
+  workName: string;
+  workNo: string;
+  workStepList: unknown[] | null;
+  workUnit: string[];
+  workUnitName: string[];
+}
+
+export interface TankListPayloadDto {
+  searchDeptId?: number;
+  rangeTime?: [string, string];
+  isAll?: 'Y' | 'N';
+  keyword?: string;
+  current?: number;
+  size?: number;
+  searchStartTime?: string;
+  searchEndTime?: string;
 }
