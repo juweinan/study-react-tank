@@ -20,10 +20,15 @@ const request = axios.create({
 // 可在这里统一注入 token、租户 ID、语言等请求头
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const { tenantCode, tenantId } = useAuthStore.getState()
+    const { tenantCode, tenantId, token } = useAuthStore.getState();
+
     config.headers.set('service-code', 'TANK');
-    config.headers.set('tenant-id', tenantId)
-    config.headers.set('tenant-code', tenantCode)
+    config.headers.set('tenant-id', tenantId);
+    config.headers.set('tenant-code', tenantCode);
+
+    if (!config.headers.get('skipToken')) {
+      config.headers.set('authorization', `Bearer ${token}`);
+    }
 
     if (config.method === 'post' && config.headers.get('Content-Type') === 'application/x-www-form-urlencoded') {
       config.data = qs.stringify(config.data);
@@ -41,6 +46,9 @@ request.interceptors.response.use(
     if (response.status === 200) {
       // 拦截器直接返回业务数据，调用方拿到的是 ApiResponse 而不是 AxiosResponse
       return response.data as unknown as typeof response;
+    }
+    if (response.status === 401) {
+      // TODO: 没有登录权限，跳转到登录页面
     }
     return response;
   },
