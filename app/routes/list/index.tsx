@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { useImmer } from 'use-immer';
 import { Row, Col, Card, Form, Cascader, DatePicker, Select, Input, Button, Table } from 'antd';
 import type { FormInstance } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { getTankList } from '@/api';
 import type { TankListPayloadDto, TankWorkDto } from '@/api/types';
 import tableColumns from './table.columns.data';
+import { Logout } from '../login/logout';
+
+const initPageData = {
+  current: 1,
+  pageSize: 20,
+  total: 0,
+};
 
 export function meta() {
   return [{ title: '列表' }];
@@ -13,17 +21,31 @@ export function meta() {
 export default function ListPage() {
   const searchFormRef = useRef<FormInstance>(null);
   const [tableData, setTableData] = useState<TankWorkDto[]>([]);
+  const [pageData, setPageData] = useImmer<{ current: number; pageSize: number; total: number }>(initPageData);
 
   const onSearch = async (payload: TankListPayloadDto) => {
-    console.log(payload);
-    // const result = await getTankList(payload);
-    // setTableData(() => result.data.records);
+    const { current, pageSize: size } = pageData;
+    const result = await getTankList({ ...payload, current, size });
+    const { records, total } = result.data;
+    setTableData(() => records);
+    setPageData((draft) => {
+      draft.total = total;
+    });
+  };
+
+  const onPageChange = async (page?: number, pageSize?: number) => {
+    if (page && pageSize) {
+      setPageData((draft) => {
+        draft.current = page;
+        draft.pageSize = pageSize;
+      });
+    }
+    const searchPayload = searchFormRef.current?.getFieldsValue(true);
+    onSearch(searchPayload);
   };
 
   useEffect(() => {
-    console.log(searchFormRef.current?.getFieldsValue(true));
-    // searchFormRef.current.getFieldsValue(true)
-    // onSearch();
+    onPageChange();
   }, []);
 
   return (
@@ -63,8 +85,17 @@ export default function ListPage() {
           </div>
         </Form>
         {/* 表格部分 */}
-        <Button type='primary'>新增</Button>
-        <Table bordered pagination={{}} dataSource={tableData} columns={tableColumns} />
+        <Button type='primary' className='my-4'>
+          新增
+        </Button>
+        <Table
+          className='flex-1'
+          bordered
+          pagination={{ ...pageData, showSizeChanger: true, onChange: onPageChange }}
+          dataSource={tableData}
+          columns={tableColumns}
+        />
+        <Logout />
       </Card>
     </div>
   );
