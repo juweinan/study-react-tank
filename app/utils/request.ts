@@ -44,7 +44,16 @@ request.interceptors.response.use(
     }
     return response;
   },
-  (error: AxiosError) => Promise.reject(error),
+  (error: AxiosError) => {
+    // 登录失效：清空登录态并跳转登录页（已在登录页时不重复跳转）
+    if (error.response?.status === 401) {
+      useAuthStore.getState().logout();
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login');
+      }
+    }
+    return Promise.reject(error);
+  },
 );
 
 export default request;

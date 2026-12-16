@@ -8,6 +8,7 @@ interface AuthState {
   tenantCode?: string;
   configToken: (token: string) => void;
   configTenant: (tenant: TenantDto) => void;
+  logout: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -18,6 +19,7 @@ export const useAuthStore = create<AuthState>()(
       tenantCode: undefined,
       configToken: (token) => set(() => ({ token })),
       configTenant: (tenant) => set(() => tenant),
+      logout: () => set({ token: '', tenantId: undefined, tenantCode: undefined }),
     }),
     {
       name: 'auth-storage',
