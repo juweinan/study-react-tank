@@ -9,7 +9,7 @@ import { getTankList } from '@/api';
 import type { TankListPayloadDto, TankWorkDto } from '@/api/types';
 import type { FormInstance } from 'antd';
 import { useLoadSearchOption } from './hook';
-import tableColumns from './table.columns.data';
+import { getTableColumns } from './table.columns';
 
 const initPageData = {
   current: 1,
@@ -55,9 +55,20 @@ export default function ListPage() {
     });
   };
 
+  const onDetail = (record: TankWorkDto) => {
+    console.log('1', 1);
+  };
+  const onEdit = (record: TankWorkDto) => {
+    console.log('2', 2);
+  };
+  const onReapply = (record: TankWorkDto) => {
+    console.log('3', 3);
+  };
+
+  const tableColumns = getTableColumns({ onDetail, onEdit, onReapply });
+
   useEffect(() => {
     const searchPayload = searchFormRef.current?.getFieldsValue(true);
-    console.log(searchPayload);
     onSearch(searchPayload);
   }, [pageData]);
 
