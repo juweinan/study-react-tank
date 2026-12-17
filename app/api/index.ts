@@ -8,8 +8,8 @@ import type {
   UserInfoDto,
   TankListPayloadDto,
   TankWorkDto,
+  DeptTreeDto,
 } from '@/api/types';
-import type { Primitive } from 'antd/es/_util/type';
 
 export function getTenantList(): Promise<ResponseDto<TenantDto[]>> {
   return request.get('/admin/tenant/list');
@@ -31,6 +31,10 @@ export function getUserInfo(): Promise<ResponseDto<UserInfoDto>> {
 
 export function getTankList(params: TankListPayloadDto): Promise<ResponsePageDto<TankWorkDto>> {
   return request.get('/tank/tank/work/page', { params });
+}
+
+export function getDeptTree(params: { isContractor: string }): Promise<ResponseDto<DeptTreeDto[]>> {
+  return request.get('/admin/dept/tree', { params });
 }
 
 export {};

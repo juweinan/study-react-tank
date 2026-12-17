@@ -294,3 +294,9 @@ export interface TankListPayloadDto {
   searchStartTime?: string;
   searchEndTime?: string;
 }
+
+export interface DeptTreeDto {
+  label?: string;
+  value?: number;
+  children?: DeptTreeDto[];
+}

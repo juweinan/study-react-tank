@@ -22,7 +22,7 @@ export function Logout() {
   };
 
   return (
-    <div className='fixed right-10 bottom-10'>
+    <div className='fixed left-10 bottom-10'>
       <Button shape='circle' size='large' icon={<PoweroffOutlined />} onClick={onLogout}></Button>
     </div>
   );

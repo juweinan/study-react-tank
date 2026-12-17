@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useImmer } from 'use-immer';
-import { Row, Col, Card, Form, Cascader, DatePicker, Select, Input, Button, Table } from 'antd';
-import type { FormInstance } from 'antd';
+
+import { Row, Col, Card, Form, TreeSelect, DatePicker, Select, Input, Button, Table, Pagination } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Logout } from '@/routes/login/logout';
+
 import { getTankList } from '@/api';
 import type { TankListPayloadDto, TankWorkDto } from '@/api/types';
+import type { FormInstance } from 'antd';
+import { useLoadSearchOption } from './hook';
 import tableColumns from './table.columns.data';
-import { Logout } from '../login/logout';
 
 const initPageData = {
   current: 1,
@@ -20,43 +23,63 @@ export function meta() {
 
 export default function ListPage() {
   const searchFormRef = useRef<FormInstance>(null);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+
+  const [loading, setLoading] = useState(false);
+
+  // 表格数据/分页查询数据
   const [tableData, setTableData] = useState<TankWorkDto[]>([]);
   const [pageData, setPageData] = useImmer<{ current: number; pageSize: number; total: number }>(initPageData);
+  const { deptTree } = useLoadSearchOption();
 
   const onSearch = async (payload: TankListPayloadDto) => {
-    const { current, pageSize: size } = pageData;
-    const result = await getTankList({ ...payload, current, size });
-    const { records, total } = result.data;
-    setTableData(() => records);
+    try {
+      setLoading(() => true);
+      const { current, pageSize: size } = pageData;
+      const result = await getTankList({ ...payload, current, size });
+      const { records, total } = result.data;
+      setTableData(() => records);
+      setPageData((draft) => {
+        draft.total = total;
+      });
+      setLoading(() => false);
+    } catch (error) {
+      setLoading(() => false);
+    }
+  };
+
+  const onPageChange = async (page: number, pageSize: number) => {
     setPageData((draft) => {
-      draft.total = total;
+      draft.current = page;
+      draft.pageSize = pageSize;
     });
   };
 
-  const onPageChange = async (page?: number, pageSize?: number) => {
-    if (page && pageSize) {
-      setPageData((draft) => {
-        draft.current = page;
-        draft.pageSize = pageSize;
-      });
-    }
-    const searchPayload = searchFormRef.current?.getFieldsValue(true);
-    onSearch(searchPayload);
-  };
-
   useEffect(() => {
-    onPageChange();
-  }, []);
+    const searchPayload = searchFormRef.current?.getFieldsValue(true);
+    console.log(searchPayload);
+    onSearch(searchPayload);
+  }, [pageData]);
 
   return (
     <div className='w-full h-full bg-[#f8f8f8] p-2'>
-      <Card className='w-full h-full'>
+      <Card
+        className='w-full h-full'
+        styles={{
+          body: {
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+          },
+        }}
+      >
         {/* 搜索部分 */}
         <Form ref={searchFormRef} onFinish={onSearch}>
           <Row gutter={7}>
             <Col span={6}>
               <Form.Item label={null} name='searchDeptId'>
-                <Cascader options={[]} allowClear placeholder='请选择部门' />
+                <TreeSelect allowClear treeData={deptTree} placeholder='请选择部门' />
               </Form.Item>
             </Col>
             <Col span={6}>
@@ -65,8 +88,15 @@ export default function ListPage() {
               </Form.Item>
             </Col>
             <Col span={6}>
-              <Form.Item label={null} name='isAll'>
-                <Select allowClear options={[]} placeholder='请选择项目范围' />
+              <Form.Item label={null} name='isAll' initialValue='N'>
+                <Select
+                  allowClear
+                  options={[
+                    { label: '我的项目申请', value: 'N' },
+                    { label: '全部项目申请', value: 'Y' },
+                  ]}
+                  placeholder='请选择'
+                />
               </Form.Item>
             </Col>
             <Col span={6}>
@@ -84,17 +114,32 @@ export default function ListPage() {
             </Button>
           </div>
         </Form>
+
+        <div>
+          <Button type='primary' className='my-4'>
+            新增
+          </Button>
+        </div>
+
         {/* 表格部分 */}
-        <Button type='primary' className='my-4'>
-          新增
-        </Button>
-        <Table
-          className='flex-1'
-          bordered
-          pagination={{ ...pageData, showSizeChanger: true, onChange: onPageChange }}
-          dataSource={tableData}
-          columns={tableColumns}
-        />
+        <div ref={tableContainerRef} className='flex-1 overflow-auto'>
+          <Table
+            bordered
+            loading={loading}
+            tableLayout='auto'
+            scroll={{ x: 'max-content' }}
+            sticky={{ getContainer: () => tableContainerRef.current! }}
+            pagination={false}
+            dataSource={tableData}
+            columns={tableColumns}
+          />
+        </div>
+
+        {/* 分页器 */}
+        <div className='w-full flex justify-end mt-4'>
+          <Pagination {...pageData} showSizeChanger onChange={onPageChange} />
+        </div>
+
         <Logout />
       </Card>
     </div>
