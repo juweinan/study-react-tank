@@ -2,9 +2,13 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration }
 
 import type { Route } from './+types/root';
 import '@/app.css';
-import { App as AntdApp } from 'antd';
+import { ConfigProvider, App as AntdApp } from 'antd';
 import { extractStyle, StyleProvider } from '@ant-design/cssinjs';
 import { ssrCache } from '@/antd-ssr';
+import zhCN from 'antd/locale/zh_CN';
+import dayjs from 'dayjs';
+
+dayjs.locale('zh-cn');
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -38,7 +42,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}
         </head>
         <body>
-          <AntdApp>{children}</AntdApp>
+          <ConfigProvider locale={zhCN}>
+            <AntdApp>{children}</AntdApp>
+          </ConfigProvider>
           <ScrollRestoration />
           <Scripts />
         </body>
