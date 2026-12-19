@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useImmer } from 'use-immer';
+import { useNavigate } from 'react-router';
 
 import { Row, Col, Card, Form, TreeSelect, DatePicker, Select, Input, Button, Table, Pagination } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Logout } from '@/routes/login/logout';
 
-import { getTankList } from '@/api';
+import { getTankPage } from '@/api';
 import type { TankListPayloadDto, TankWorkDto } from '@/api/types';
 import type { FormInstance } from 'antd';
 import { useLoadSearchOption } from './hook';
@@ -26,17 +27,33 @@ export default function ListPage() {
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(false);
-
-  // 表格数据/分页查询数据
   const [tableData, setTableData] = useState<TankWorkDto[]>([]);
   const [pageData, setPageData] = useImmer<{ current: number; pageSize: number; total: number }>(initPageData);
+
   const { deptTree } = useLoadSearchOption();
+  const navigate = useNavigate();
+
+  const tableColumns = useMemo(
+    () =>
+      getTableColumns({
+        onDetail: (record: TankWorkDto) => {
+          navigate(`/edit/${record.id}?pageType=detail`);
+        },
+        onEdit: (record: TankWorkDto) => {
+          navigate(`/edit/${record.id}?pageType=edit`);
+        },
+        onReapply: (record: TankWorkDto) => {
+          navigate(`/edit/${record.id}?pageType=reapply`);
+        },
+      }),
+    [navigate],
+  );
 
   const onSearch = async (payload: TankListPayloadDto) => {
     try {
       setLoading(() => true);
       const { current, pageSize: size } = pageData;
-      const result = await getTankList({ ...payload, current, size });
+      const result = await getTankPage({ ...payload, current, size });
       const { records, total } = result.data;
       setTableData(() => records);
       setPageData((draft) => {
@@ -54,18 +71,6 @@ export default function ListPage() {
       draft.pageSize = pageSize;
     });
   };
-
-  const onDetail = (record: TankWorkDto) => {
-    console.log('1', 1);
-  };
-  const onEdit = (record: TankWorkDto) => {
-    console.log('2', 2);
-  };
-  const onReapply = (record: TankWorkDto) => {
-    console.log('3', 3);
-  };
-
-  const tableColumns = getTableColumns({ onDetail, onEdit, onReapply });
 
   useEffect(() => {
     const searchPayload = searchFormRef.current?.getFieldsValue(true);
@@ -111,7 +116,6 @@ export default function ListPage() {
               </Form.Item>
             </Col>
             <Col span={6}>
-              {' '}
               <Form.Item label={null} name='keyword'>
                 <Input allowClear placeholder='请输入关键词' />
               </Form.Item>

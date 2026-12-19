@@ -84,7 +84,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       fixed: 'end',
       width: 140,
       render: (_: unknown, record: TankWorkDto) => {
-        const { APPROVE, PASS, REFUSE, CANCEL, UN_SUBMIT } = TankStatusEnum;
+        const { PASS, REFUSE, CANCEL, UN_SUBMIT } = TankStatusEnum;
         const status = record.status as unknown as TankStatusEnum;
         return (
           <Space>

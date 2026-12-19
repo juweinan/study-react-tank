@@ -10,6 +10,6 @@ export default [
     // 列表页
     route('list', 'routes/list/index.tsx'),
     // 编辑 / 详情页（共用同一个页面）
-    route('edit/:id', 'routes/edit.tsx'),
+    route('edit/:id', 'routes/edit/index.tsx'),
   ]),
 ] satisfies RouteConfig;

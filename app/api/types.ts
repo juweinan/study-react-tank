@@ -300,3 +300,39 @@ export interface DeptTreeDto {
   value?: number;
   children?: DeptTreeDto[];
 }
+
+export interface DictDto {
+  label: string;
+  value: string;
+}
+
+/** 储罐列表项 */
+export interface TankListDto {
+  code: string;
+  createByName: string | null;
+  id: string;
+  isHazard: 'Y' | 'N';
+  isHazardName: string;
+  medium: string;
+  name: string;
+  tankType: string;
+  tankTypeName: string;
+  updateByName: string | null;
+}
+
+/** 储罐作业方式（作业流程） */
+export interface TankWorkTypeDto {
+  createByName: string | null;
+  deptId: string | null;
+  deptIdName: string | null;
+  id: string;
+  name: string;
+  sort: number | null;
+  stepList: unknown[] | null;
+  tankWorkType: string;
+  tankWorkTypeName: string;
+  updateByName: string | null;
+  updateTime: string;
+  label: string;
+  value: string;
+}

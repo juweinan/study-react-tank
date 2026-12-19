@@ -7,14 +7,26 @@ import type {
   LoginPayloadDto,
   UserInfoDto,
   TankListPayloadDto,
+  TankListDto,
   TankWorkDto,
   DeptTreeDto,
+  DictDto,
+  TankWorkTypeDto,
 } from '@/api/types';
 
+/**
+ * 获取租户列表
+ * @returns
+ */
 export function getTenantList(): Promise<ResponseDto<TenantDto[]>> {
   return request.get('/admin/tenant/list');
 }
 
+/**
+ * 登录
+ * @param data
+ * @returns
+ */
 export function login(data: LoginPayloadDto): Promise<ResponseDto<{ access_token: string }>> {
   return request.post('/auth/oauth/token', data, {
     headers: {
@@ -25,16 +37,57 @@ export function login(data: LoginPayloadDto): Promise<ResponseDto<{ access_token
   });
 }
 
+/**
+ * 获取用户信息
+ * @returns
+ */
 export function getUserInfo(): Promise<ResponseDto<UserInfoDto>> {
   return request.get('/admin/user/info');
 }
 
-export function getTankList(params: TankListPayloadDto): Promise<ResponsePageDto<TankWorkDto>> {
+/**
+ * 储罐作业分页
+ * @param params
+ * @returns
+ */
+export function getTankPage(params: TankListPayloadDto): Promise<ResponsePageDto<TankWorkDto>> {
   return request.get('/tank/tank/work/page', { params });
 }
 
-export function getDeptTree(params: { isContractor: string }): Promise<ResponseDto<DeptTreeDto[]>> {
+/**
+ * 获取部门树
+ * @param params
+ * @returns
+ */
+export function getDeptTree(params: {
+  deptTypes?: string;
+  isContractor?: string;
+  withParent?: boolean;
+}): Promise<ResponseDto<DeptTreeDto[]>> {
   return request.get('/admin/dept/tree', { params });
 }
 
-export {};
+/**
+ * 储罐列表（表单储罐名称）
+ * @returns
+ */
+export function getTankList(): Promise<ResponseDto<TankListDto[]>> {
+  return request.get('/tank/tank/list');
+}
+
+/**
+ * 获取字典（根据字典类型）
+ * @param type
+ * @returns
+ */
+export function getDictListByType(type: string): Promise<ResponseDto<DictDto[]>> {
+  return request.get(`/admin/dict/type/${type}`);
+}
+
+/**
+ * 获取储罐作业类型数据
+ * @returns
+ */
+export function getTankWorkType(): Promise<ResponseDto<TankWorkTypeDto[]>> {
+  return request.get('/tank/tank/flow/list', { params: { isTopScope: 'Y' } });
+}
