@@ -2,8 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router';
 import { Row, Col, Collapse, Form, Button, Input, Select, Space, Card, TreeSelect, Upload, DatePicker } from 'antd';
 import type { FormInstance } from 'antd';
-import type { TankWorkDto } from '@/api/types';
+import type { TankListDto, TankWorkDto } from '@/api/types';
 import { useLoadFormOption } from './hook';
+import { useAuthStore } from '~/stores';
+import dayjs from 'dayjs';
 
 const pageTypeWithTitle = {
   detail: '详情',
@@ -25,6 +27,7 @@ export default function EditPage() {
   const params = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { userInfo } = useAuthStore();
 
   const collapseProps = [
     {
@@ -52,7 +55,12 @@ export default function EditPage() {
           </Col>
           <Col span={12}>
             <Form.Item label='储罐名称' name='tankId' rules={[{ required: true, message: '请选择储罐名称' }]}>
-              <Select allowClear options={tankNameList} placeholder='请选择储罐名称' />
+              <Select
+                allowClear
+                options={tankNameList}
+                placeholder='请选择储罐名称'
+                onChange={(value, option) => onTankNameChange(value, option)}
+              />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -76,16 +84,21 @@ export default function EditPage() {
               name='tankWorkType'
               rules={[{ required: true, message: '请选择储罐作业方式' }]}
             >
-              <Select allowClear options={tankWorkList} placeholder='请选择储罐作业方式' />
+              <Select
+                allowClear
+                options={tankWorkList}
+                placeholder='请选择储罐作业方式'
+                onChange={(value, option) => onTankWorkTypeChange(value, option)}
+              />
             </Form.Item>
           </Col>
           <Col span={12}>
             <Form.Item label='施工单位' name='workUnit' rules={[{ required: true, message: '请选择施工单位' }]}>
-              <TreeSelect allowClear treeData={workUnitDeptTree} placeholder='请选择施工单位' />
+              <TreeSelect allowClear multiple treeData={workUnitDeptTree} placeholder='请选择施工单位' />
             </Form.Item>
           </Col>
           <Col span={24}>
-            <Form.Item label='施工单位附件上传' name='otherFiles'>
+            <Form.Item label='施工单位附件上传' name='cbsWorkTrainList'>
               <Upload>
                 <Button>上传文件</Button>
               </Upload>
@@ -121,19 +134,38 @@ export default function EditPage() {
 
   useEffect(() => {
     const pageType = searchParams.get('pageType');
-    setPageType(pageType || '');
     setId(params.id || '');
+    setPageType(pageType || '');
     document.title = pageTypeWithTitle[pageType as keyof typeof pageTypeWithTitle] || '';
+    // 初始化 form 表单的值
+    formRef.current?.setFieldsValue({ applyUnit: userInfo?.mainDeptId, applicant: userInfo?.sysUser.name });
   }, []);
 
-  const onSave = () => {
-    const formValues = formRef.current?.getFieldsValue(true);
-    console.log('Success:', formValues);
+  const onTankNameChange = (value: string, option?: TankListDto) => {
+    const { medium, tankType, code, name } = option!;
+    console.log(value, option);
+    // tankId = value
+    // tankName = `${code}${name}`
+    formRef.current?.setFieldsValue({
+      workName: `${dayjs().format('yyyy年MM月')}${code}${name}清罐作业`,
+      tankMedium: medium,
+      tankType,
+    });
   };
 
-  const onSubmit = () => {
+  const onTankWorkTypeChange = (value: string, option?: any) => {};
+
+  const onSubmit = async (isSubmit = false) => {
+    if (isSubmit) {
+      await formRef.current?.validateFields();
+    }
     const formValues = formRef.current?.getFieldsValue(true);
-    console.log('Success:', formValues);
+    const payload = {
+      ...formValues,
+      preStartTime: dayjs(formValues.preStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+      preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+    };
+    console.log('Success:', payload);
   };
 
   return (
@@ -148,10 +180,10 @@ export default function EditPage() {
               <Button onClick={() => navigate(-1)}>返回</Button>
               {pageType !== 'detail' && (
                 <>
-                  <Button type='primary' onClick={onSave}>
+                  <Button type='primary' onClick={() => onSubmit()}>
                     保存预约
                   </Button>
-                  <Button type='primary' onClick={onSubmit}>
+                  <Button type='primary' onClick={() => onSubmit(true)}>
                     提交预约
                   </Button>
                 </>
