@@ -1,11 +1,29 @@
 import { useState, useRef, useEffect } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router';
-import { Row, Col, Collapse, Form, Button, Input, Select, Space, Card, TreeSelect, Upload, DatePicker } from 'antd';
+import { useSearchParams, useNavigate } from 'react-router';
+import {
+  Row,
+  Col,
+  Collapse,
+  Form,
+  Button,
+  Input,
+  Select,
+  Space,
+  Card,
+  TreeSelect,
+  Upload,
+  DatePicker,
+  Table,
+} from 'antd';
 import type { FormInstance } from 'antd';
-import type { TankListDto, TankWorkDto } from '@/api/types';
-import { useLoadFormOption } from './hook';
-import { useAuthStore } from '~/stores';
 import dayjs from 'dayjs';
+import { useImmer } from 'use-immer';
+
+import { useAuthStore } from '~/stores';
+import { getFlowItemConfigList } from '~/api';
+import type { TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
+import { useInitStepList, useLoadFormOption } from './hook';
+import { getTableColumns } from './table.columns';
 
 const pageTypeWithTitle = {
   detail: '详情',
@@ -20,14 +38,15 @@ export function meta() {
 export default function EditPage() {
   const formRef = useRef<FormInstance>(null);
 
-  const [id, setId] = useState('');
   const [pageType, setPageType] = useState('');
+  const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
   const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree } = useLoadFormOption();
 
-  const params = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { userInfo } = useAuthStore();
+
+  const tableColumns = getTableColumns({})
 
   const collapseProps = [
     {
@@ -47,7 +66,7 @@ export default function EditPage() {
           <Col span={12}>
             <Form.Item<TankWorkDto>
               label='申请人'
-              name='applicant'
+              name='applicantName'
               rules={[{ required: true, message: '请选择申请人' }]}
             >
               <Input allowClear disabled placeholder='请填写申请人' />
@@ -81,7 +100,7 @@ export default function EditPage() {
           <Col span={12}>
             <Form.Item
               label='储罐作业方式'
-              name='tankWorkType'
+              name='tankFlowId'
               rules={[{ required: true, message: '请选择储罐作业方式' }]}
             >
               <Select
@@ -128,24 +147,54 @@ export default function EditPage() {
     {
       key: 'workflow',
       label: '作业流程',
-      children: <div>作业流程</div>,
+      children: (
+        <div>
+          <Row gutter={7}>
+            <Col span={24}>
+              <Form.Item<TankWorkDto>
+                label={null}
+                name='workStepList'
+                rules={[{ required: true, message: '请选择申请单位' }]}
+              >
+                <Table
+                  bordered
+                  tableLayout='auto'
+                  scroll={{ x: 'max-content', y: '600px' }}
+                  pagination={false}
+                  dataSource={extraFormData.workStepList!}
+                  columns={tableColumns}
+                />{' '}
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      ),
     },
   ];
 
   useEffect(() => {
+    const id = searchParams.get('id');
     const pageType = searchParams.get('pageType');
-    setId(params.id || '');
     setPageType(pageType || '');
     document.title = pageTypeWithTitle[pageType as keyof typeof pageTypeWithTitle] || '';
+
     // 初始化 form 表单的值
-    formRef.current?.setFieldsValue({ applyUnit: userInfo?.mainDeptId, applicant: userInfo?.sysUser.name });
+    formRef.current?.setFieldsValue({
+      applyUnit: userInfo?.mainDeptId,
+      applicantName: userInfo?.sysUser?.name,
+    });
+    setExtraFormData((draft) => {
+      draft.id = id || undefined;
+      draft.applicant = userInfo?.sysUser?.userId;
+    });
   }, []);
 
-  const onTankNameChange = (value: string, option?: TankListDto) => {
-    const { medium, tankType, code, name } = option!;
-    console.log(value, option);
-    // tankId = value
-    // tankName = `${code}${name}`
+  const onTankNameChange = (_: string, option?: TankListDto | TankListDto[]) => {
+    const { medium, tankType, code, name, tankTypeName } = option as TankListDto;
+    setExtraFormData((draft) => {
+      draft.tankName = `${code}${name}`;
+      draft.tankTypeName = tankTypeName;
+    });
     formRef.current?.setFieldsValue({
       workName: `${dayjs().format('yyyy年MM月')}${code}${name}清罐作业`,
       tankMedium: medium,
@@ -153,7 +202,17 @@ export default function EditPage() {
     });
   };
 
-  const onTankWorkTypeChange = (value: string, option?: any) => {};
+  const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
+    const result = await getFlowItemConfigList({ tankFlowId });
+    setExtraFormData((draft) => {
+      draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
+      draft.workStepList = useInitStepList(result.data);
+      draft.cbsWorkTrainList = [];
+    });
+    formRef.current?.setFieldsValue({
+      workStepList: useInitStepList(result.data),
+    });
+  };
 
   const onSubmit = async (isSubmit = false) => {
     if (isSubmit) {
@@ -161,6 +220,7 @@ export default function EditPage() {
     }
     const formValues = formRef.current?.getFieldsValue(true);
     const payload = {
+      ...extraFormData,
       ...formValues,
       preStartTime: dayjs(formValues.preStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
       preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),

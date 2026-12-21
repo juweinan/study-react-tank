@@ -3,11 +3,19 @@ import { useState, useEffect } from 'react';
 import { useLoadSearchOption } from '@/routes/list/hook';
 import { getTankList, getDictListByType, getDeptTree, getTankWorkType } from '@/api';
 
-import type { TankListDto, DictDto, DeptTreeDto, TankWorkTypeDto } from '@/api/types';
+import type {
+  TankListDto,
+  DictDto,
+  DeptTreeDto,
+  TankWorkTypeDto,
+  TankWorkStepDto,
+  TankWorkStepItemDto,
+  TankWorkStepGroupDto,
+} from '@/api/types';
 
 /**
  * 储罐表单所有选项数据
- * @returns 
+ * @returns
  */
 export function useLoadFormOption() {
   // 申请单位
@@ -64,4 +72,75 @@ export function useLoadFormOption() {
   }, []);
 
   return { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree };
+}
+
+/**
+ * 初始化流程步骤数据
+ * @param stepList
+ * @returns
+ */
+export function useInitStepList(stepList: TankWorkStepDto[]): TankWorkStepGroupDto[] {
+  if (!stepList || stepList.length === 0) return [];
+  const steps: TankWorkStepDto[] = JSON.parse(JSON.stringify(stepList));
+  const initData: TankWorkStepGroupDto[] = [];
+  steps.forEach((step) => {
+    const {
+      phaseType,
+      phaseTypeName,
+      id: stepId,
+      checklistIdName,
+      checklistName,
+      checklistId,
+      trainConfigInfo,
+      ticketTypes,
+      workTrainList,
+      ...rest
+    } = step;
+    const children: TankWorkStepItemDto = {
+      ...rest,
+      id: undefined,
+      stepId,
+      checklistId,
+      checklistIdName: {
+        name: checklistName || checklistIdName,
+        id: checklistId,
+      },
+      checklistName,
+      trainConfigInfo,
+      ticketTypes: trainConfigInfo
+        ? [...new Set(trainConfigInfo?.map((train) => train.ticketType) ?? [])]
+        : ticketTypes,
+      workTrainList: trainConfigInfo
+        ? (trainConfigInfo?.map((trainConfig) => {
+            return {
+              ...trainConfig,
+              trainConfigId: trainConfig.id,
+              id: undefined,
+            };
+          }) ?? [])
+        : (workTrainList?.map((train) => {
+            return {
+              ...train,
+              trainConfigId: train.id,
+              id: undefined,
+            };
+          }) ?? []),
+    };
+    const findData = initData.find((item) => item.phaseType === phaseType);
+    if (findData) {
+      findData.children.push(children);
+    } else {
+      initData.push({
+        phaseType,
+        phaseTypeName,
+        children: [children],
+      });
+    }
+  });
+  // 对initData里面的children根据sort进行排序
+  initData.forEach((item) => {
+    item.children.sort((a, b) => a.sort - b.sort);
+  });
+  console.log(initData);
+  return initData;
 }

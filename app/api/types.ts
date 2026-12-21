@@ -279,7 +279,7 @@ export interface TankWorkDto {
   updateTime: string;
   workName: string;
   workNo: string;
-  workStepList: unknown[] | null;
+  workStepList: TankWorkStepGroupDto[] | null;
   workUnit: string[];
   workUnitName: string[];
 }
@@ -335,4 +335,117 @@ export interface TankWorkTypeDto {
   updateTime: string;
   label: string;
   value: string;
+}
+
+/** 储罐作业流程步骤 */
+export interface TankWorkStepDto {
+  id: string;
+  tankFlowId: string;
+  stepName: string;
+  phaseType: string;
+  phaseTypeName: string;
+  trainConfig: string[];
+  trainConfigInfo: TrainConfigInfoDto[];
+  checklistId: string | null;
+  checklistIdName: string | null;
+  isAllowRemove: 'Y' | 'N';
+  isAllowRemoveName: string;
+  sort: number;
+  createByName: string | null;
+  updateByName: string | null;
+  /** 以下字段为接口返回的扩展字段，部分场景可能不存在 */
+  checklistName?: string | null;
+  ticketTypes?: (string | null)[] | null;
+  workTrainList?: WorkTrainDto[] | null;
+}
+
+/** 作业步骤关联的培训数据（接口原始数据） */
+export interface WorkTrainDto {
+  id: string;
+  [key: string]: unknown;
+}
+
+/** 初始化后的作业步骤关联的培训数据 */
+export type WorkTrainFormItemDto =
+  | (Omit<TrainConfigInfoDto, 'id'> & { id: undefined; trainConfigId: string })
+  | (Omit<WorkTrainDto, 'id'> & { id: undefined; trainConfigId: string });
+
+/** 初始化后的作业步骤项（表单回显数据） */
+export interface TankWorkStepItemDto
+  extends Omit<
+    TankWorkStepDto,
+    | 'id'
+    | 'phaseType'
+    | 'phaseTypeName'
+    | 'checklistId'
+    | 'checklistIdName'
+    | 'checklistName'
+    | 'trainConfigInfo'
+    | 'ticketTypes'
+    | 'workTrainList'
+  > {
+  id: undefined;
+  stepId: string;
+  checklistId: string | null;
+  checklistIdName: {
+    name: string | null;
+    id: string | null;
+  };
+  checklistName?: string | null;
+  trainConfigInfo: TrainConfigInfoDto[];
+  ticketTypes?: (string | null)[] | null;
+  workTrainList: WorkTrainFormItemDto[];
+}
+
+/** 初始化后的作业流程步骤分组（按 phaseType 聚合） */
+export interface TankWorkStepGroupDto {
+  phaseType: string;
+  phaseTypeName: string;
+  children: TankWorkStepItemDto[];
+}
+
+/** 作业步骤关联的培训配置 */
+export interface TrainConfigInfoDto {
+  id: string;
+  name: string;
+  trainType: string;
+  trainTypeName: string;
+  ticketType: string | null;
+  ticketTypeName: string | null;
+  description: string | null;
+  reason: string | null;
+  sourceFile: string;
+  fileType: string;
+  createByName: string | null;
+  updateByName: string | null;
+  updateTime: string;
+  convertFileId: string | null;
+  convertStatus: string | null;
+  convertStatusName: string | null;
+  convertDuration: string | number | null;
+  sourceFileName: SourceFileDto;
+}
+
+/** 源文件信息 */
+export interface SourceFileDto {
+  createTime: string;
+  updateTime: string;
+  delFlag: string;
+  createBy: string | null;
+  updateBy: string | null;
+  tenantId: string;
+  id: string;
+  fileName: string;
+  original: string;
+  bucketName: string;
+  type: string;
+  fileSize: string;
+  version: string;
+  officeHistory: unknown | null;
+  isShare: string;
+  tag: string | null;
+  isTemp: boolean;
+  isPreSign: boolean;
+  convertInfo: unknown | null;
+  uuid: string;
 }

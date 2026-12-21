@@ -37,17 +37,21 @@ export default function ListPage() {
     () =>
       getTableColumns({
         onDetail: (record: TankWorkDto) => {
-          navigate(`/edit/${record.id}?pageType=detail`);
+          navigate(`/edit?pageType=detail&id=${record.id}`);
         },
         onEdit: (record: TankWorkDto) => {
-          navigate(`/edit/${record.id}?pageType=edit`);
+          navigate(`/edit?pageType=edit&id=${record.id}`);
         },
         onReapply: (record: TankWorkDto) => {
-          navigate(`/edit/${record.id}?pageType=reapply`);
+          navigate(`/edit?pageType=reapply&id=${record.id}`);
         },
       }),
     [navigate],
   );
+
+  const onCreate = () => {
+    navigate(`/edit?pageType=create`);
+  };
 
   const onSearch = async (payload: TankListPayloadDto) => {
     try {
@@ -131,7 +135,7 @@ export default function ListPage() {
         </Form>
 
         <div>
-          <Button type='primary' className='my-4'>
+          <Button type='primary' className='my-4' onClick={onCreate}>
             新增
           </Button>
         </div>

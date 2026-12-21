@@ -12,6 +12,7 @@ import type {
   DeptTreeDto,
   DictDto,
   TankWorkTypeDto,
+  TankWorkStepDto,
 } from '@/api/types';
 
 /**
@@ -90,4 +91,13 @@ export function getDictListByType(type: string): Promise<ResponseDto<DictDto[]>>
  */
 export function getTankWorkType(): Promise<ResponseDto<TankWorkTypeDto[]>> {
   return request.get('/tank/tank/flow/list', { params: { isTopScope: 'Y' } });
+}
+
+/**
+ * 根据流程 id 获取流程步骤
+ * @param params
+ * @returns
+ */
+export function getFlowItemConfigList(params?: { tankFlowId: string }): Promise<ResponseDto<TankWorkStepDto[]>> {
+  return request.get('/tank/tank/flow/step/list', { params });
 }
