@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 import { useLoadSearchOption } from '@/routes/list/hook';
-import { getTankList, getDictListByType, getDeptTree, getTankWorkType } from '@/api';
+import { getTankList, getDictListByType, getDeptTree, getTankWorkType, getCheckList } from '@/api';
 
 import type {
   TankListDto,
@@ -11,6 +11,7 @@ import type {
   TankWorkStepDto,
   TankWorkStepItemDto,
   TankWorkStepGroupDto,
+  ChecklistDto,
 } from '@/api/types';
 
 /**
@@ -64,14 +65,22 @@ export function useLoadFormOption() {
     setWorkUnitDeptTree(() => result.data);
   };
 
+  // 检查表
+  const [checkList, setCheckList] = useState<ChecklistDto[]>([]);
+  const getCheckListData = async () => {
+    const result = await getCheckList({ isEnable: 'Y' });
+    setCheckList(() => result.data);
+  };
+
   useEffect(() => {
     getTankNameList();
     getTankTypeList();
     getTankWorkList();
     getWorkUnitDeptTreeData();
+    getCheckListData();
   }, []);
 
-  return { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree };
+  return { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList };
 }
 
 /**

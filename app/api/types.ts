@@ -449,3 +449,27 @@ export interface SourceFileDto {
   convertInfo: unknown | null;
   uuid: string;
 }
+
+export interface TrainConfigListPayload {
+  ticketType?: string;
+  keyword?: string;
+  trainType?: string;
+  current?: number;
+  size?: number;
+}
+
+/** 培训配置列表项（字段与 TrainConfigInfoDto 一致） */
+export interface TrainConfigListDto extends TrainConfigInfoDto {}
+
+/** 检查单列表项 */
+export interface ChecklistDto {
+  createByName: string | null;
+  id: string;
+  isEnable: 'Y' | 'N';
+  isEnableName: string;
+  itemCount: number | null;
+  name: string;
+  sort: number;
+  updateByName: string | null;
+  updateTime: string;
+}

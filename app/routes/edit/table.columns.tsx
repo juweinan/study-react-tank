@@ -1,9 +1,12 @@
-import { Space, Tag, Button, Input, Select } from 'antd';
+import { Space, Button, Input, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
-import type { TankWorkStepGroupDto } from '@/api/types';
-import { TankStatusEnum } from '~/types/enum';
+import type { ChecklistDto, TankWorkStepGroupDto } from '@/api/types';
 
-export interface TableColumnsActions {}
+export interface TableColumnsActions {
+  checkList: ChecklistDto[];
+  onTableRowChange: (index: number, newValue: unknown) => void;
+  onTrainModalShow: (value: unknown, record: TankWorkStepGroupDto, index: number) => void;
+}
 
 export function getTableColumns(actions: TableColumnsActions): TableColumnsType<TankWorkStepGroupDto> {
   return [
@@ -28,7 +31,12 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       minWidth: 200,
       // 手动新增的是输入框，否则就是文本
-      render: (value: string, record: TankWorkStepGroupDto) => <Input />,
+      render: (value: string, record: TankWorkStepGroupDto, index: number) =>
+        record.stepId ? (
+          value
+        ) : (
+          <Input value={value} onChange={(newValue) => actions.onTableRowChange(index, newValue)} />
+        ),
     },
     {
       title: '特殊作业类型',
@@ -37,7 +45,8 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       width: 200,
       // 点击输入框，显示弹窗选择内容
-      render: (value: string, record: TankWorkStepGroupDto) => <Input />,
+      render: (value: string, record: TankWorkStepGroupDto, index: number) =>
+        record.stepId ? value : <Input value={value} onClick={() => actions.onTrainModalShow(value, record, index)} />,
     },
     {
       title: '检查表名称',
@@ -46,7 +55,17 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       width: 200,
       // 手动新增的是输入框，否则就是文本框
-      render: (value: string, record: TankWorkStepGroupDto) => <Select />,
+      render: (value: string, record: TankWorkStepGroupDto, index: number) =>
+        record.stepId ? (
+          value
+        ) : (
+          <Select
+            value={record.checklistId}
+            fieldNames={{ label: 'name', value: 'id' }}
+            options={actions.checkList}
+            onChange={(newValue) => actions.onTableRowChange(index, newValue)}
+          />
+        ),
     },
     {
       title: '警示教育',
@@ -62,7 +81,8 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       width: 200,
       // 点击输入框，显示弹窗选择内容
-      render: (value: string, record: TankWorkStepGroupDto) => <Input />,
+      render: (value: string, record: TankWorkStepGroupDto, index: number) =>
+        record.stepId ? value : <Input value={value} onClick={() => actions.onTrainModalShow(value, record, index)} />,
     },
     {
       title: '操作',
@@ -77,9 +97,11 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
             <Button color='primary' variant='link'>
               新增
             </Button>
-            <Button color='primary' variant='link'>
-              删除
-            </Button>
+            {!record.stepId && (
+              <Button color='primary' variant='link'>
+                删除
+              </Button>
+            )}
           </Space>
         );
       },

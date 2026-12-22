@@ -13,6 +13,9 @@ import type {
   DictDto,
   TankWorkTypeDto,
   TankWorkStepDto,
+  TrainConfigListPayload,
+  TrainConfigInfoDto,
+  ChecklistDto,
 } from '@/api/types';
 
 /**
@@ -100,4 +103,12 @@ export function getTankWorkType(): Promise<ResponseDto<TankWorkTypeDto[]>> {
  */
 export function getFlowItemConfigList(params?: { tankFlowId: string }): Promise<ResponseDto<TankWorkStepDto[]>> {
   return request.get('/tank/tank/flow/step/list', { params });
+}
+
+export function getTrainConfigList(params: TrainConfigListPayload): Promise<ResponseDto<TrainConfigInfoDto[]>> {
+  return request.get('/tank/train/config/list', { params });
+}
+
+export function getCheckList(params: { isEnable: string }): Promise<ResponseDto<ChecklistDto[]>> {
+  return request.get('/tank/checklist/list', { params });
 }

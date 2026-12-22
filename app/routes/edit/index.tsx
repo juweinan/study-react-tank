@@ -24,6 +24,7 @@ import { getFlowItemConfigList } from '~/api';
 import type { TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
 import { useInitStepList, useLoadFormOption } from './hook';
 import { getTableColumns } from './table.columns';
+import { TrainTableModal } from './modal';
 
 const pageTypeWithTitle = {
   detail: '详情',
@@ -39,14 +40,22 @@ export default function EditPage() {
   const formRef = useRef<FormInstance>(null);
 
   const [pageType, setPageType] = useState('');
+  const [trainModalShow, setTrainModalShow] = useState(false);
   const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
-  const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree } = useLoadFormOption();
+  const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList } = useLoadFormOption();
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { userInfo } = useAuthStore();
 
-  const tableColumns = getTableColumns({})
+  const tableColumns = getTableColumns({
+    checkList,
+    onTableRowChange(index, newValue) {},
+    onTrainModalShow(value, record, index) {
+      console.log('11111');
+      setTrainModalShow(true);
+    },
+  });
 
   const collapseProps = [
     {
@@ -163,7 +172,7 @@ export default function EditPage() {
                   pagination={false}
                   dataSource={extraFormData.workStepList!}
                   columns={tableColumns}
-                />{' '}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -256,6 +265,7 @@ export default function EditPage() {
           <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
         </Form>
       </Card>
+      <TrainTableModal show={trainModalShow} />
     </div>
   );
 }
