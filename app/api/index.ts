@@ -112,3 +112,19 @@ export function getTrainConfigList(params: TrainConfigListPayload): Promise<Resp
 export function getCheckList(params: { isEnable: string }): Promise<ResponseDto<ChecklistDto[]>> {
   return request.get('/tank/checklist/list', { params });
 }
+
+export function createTankProject(data: any): Promise<ResponseDto<boolean>> {
+  return request({
+    url: '/tank/tank/work/save',
+    method: 'post',
+    data,
+  });
+}
+
+export function submitTankProject(data: any): Promise<ResponseDto<boolean>> {
+  return request({
+    url: '/tank/tank/work/submit',
+    method: 'post',
+    data,
+  });
+}

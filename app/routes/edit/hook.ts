@@ -9,7 +9,6 @@ import type {
   DeptTreeDto,
   TankWorkTypeDto,
   TankWorkStepDto,
-  TankWorkStepItemDto,
   TankWorkStepGroupDto,
   ChecklistDto,
 } from '@/api/types';
@@ -72,15 +71,22 @@ export function useLoadFormOption() {
     setCheckList(() => result.data);
   };
 
+  const [tankPhaseTypeOptions, setTankPhaseTypeOptions] = useState<DictDto[]>([]);
+  const getTankPhaseTypeData = async () => {
+    const result = await getDictListByType('tank_phase_type');
+    setTankPhaseTypeOptions(result.data);
+  };
+
   useEffect(() => {
     getTankNameList();
     getTankTypeList();
     getTankWorkList();
     getWorkUnitDeptTreeData();
     getCheckListData();
+    getTankPhaseTypeData();
   }, []);
 
-  return { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList };
+  return { deptTree, tankNameList, tankTypeList, tankWorkList, tankPhaseTypeOptions, workUnitDeptTree, checkList };
 }
 
 /**
@@ -88,68 +94,63 @@ export function useLoadFormOption() {
  * @param stepList
  * @returns
  */
-export function useInitStepList(stepList: TankWorkStepDto[]): TankWorkStepGroupDto[] {
-  if (!stepList || stepList.length === 0) return [];
-  const steps: TankWorkStepDto[] = JSON.parse(JSON.stringify(stepList));
-  const initData: TankWorkStepGroupDto[] = [];
-  steps.forEach((step) => {
-    const {
-      phaseType,
-      phaseTypeName,
-      id: stepId,
-      checklistIdName,
-      checklistName,
-      checklistId,
-      trainConfigInfo,
-      ticketTypes,
-      workTrainList,
-      ...rest
-    } = step;
-    const children: TankWorkStepItemDto = {
-      ...rest,
-      id: undefined,
-      stepId,
-      checklistId,
-      checklistIdName: {
-        name: checklistName || checklistIdName,
-        id: checklistId,
-      },
-      checklistName,
-      trainConfigInfo,
-      ticketTypes: trainConfigInfo
-        ? [...new Set(trainConfigInfo?.map((train) => train.ticketType) ?? [])]
-        : ticketTypes,
-      workTrainList: trainConfigInfo
-        ? (trainConfigInfo?.map((trainConfig) => {
+export function useInitStepList(source: TankWorkStepDto[], tankPhaseTypeOptions: DictDto[]): TankWorkStepGroupDto[] {
+  const stepList = formatterWorkStepList(source);
+  // 若传入不是数组，则清空表格数据
+  if (!Array.isArray(stepList)) {
+    return [];
+  }
+
+  // 按照期望的 phaseType 顺序排序，未命中的放到末尾
+  const order = tankPhaseTypeOptions.map((item) => item.value);
+  const orderMap = new Map(order.map((v, i) => [v, i]));
+
+  // 使用带原始索引的稳定排序，确保同一 phase 内保持原有顺序
+  const annotated = stepList.map((item, idx) => ({ item, idx }));
+  annotated.sort((a, b) => {
+    // 优先按 sort 字段从小到大排序；如果不存在或无法解析为数字，则视为最大值（排到最后）
+    // sort 字段已确认为数字，直接比较
+    const sa = Number(a.item.sort);
+    const sb = Number(b.item.sort);
+    if (sa !== sb) return sa - sb;
+
+    // sort 相等时再按 phaseType 的自定义顺序排序
+    const ai = orderMap.has(a.item.phaseType) ? (orderMap.get(a.item.phaseType) as number) : order.length;
+    const bi = orderMap.has(b.item.phaseType) ? (orderMap.get(b.item.phaseType) as number) : order.length;
+    if (ai !== bi) return ai - bi;
+
+    // 最后回退到原始索引以保证排序稳定性
+    return a.idx - b.idx;
+  });
+
+  // 赋值到响应式表格数据（创建新对象以避免引用问题）
+  return annotated.map(({ item }) => ({ ...item }));
+}
+
+/**
+ * 格式化接口返回的数据
+ * @param data
+ * @returns
+ */
+export function formatterWorkStepList(data: TankWorkStepDto[]): TankWorkStepGroupDto[] {
+  return (
+    data?.map((item) => {
+      const { id: stepId, checklistIdName: checklistName, trainConfigInfo } = item;
+      return {
+        ...item,
+        id: undefined,
+        stepId,
+        checklistName,
+        ticketTypes: [...new Set(trainConfigInfo?.map((train) => train.ticketType) ?? [])],
+        workTrainList:
+          trainConfigInfo?.map((trainConfig) => {
             return {
               ...trainConfig,
               trainConfigId: trainConfig.id,
               id: undefined,
             };
-          }) ?? [])
-        : (workTrainList?.map((train) => {
-            return {
-              ...train,
-              trainConfigId: train.id,
-              id: undefined,
-            };
-          }) ?? []),
-    };
-    const findData = initData.find((item) => item.phaseType === phaseType);
-    if (findData) {
-      findData.children.push(children);
-    } else {
-      initData.push({
-        phaseType,
-        phaseTypeName,
-        children: [children],
-      });
-    }
-  });
-  // 对initData里面的children根据sort进行排序
-  initData.forEach((item) => {
-    item.children.sort((a, b) => a.sort - b.sort);
-  });
-  console.log(initData);
-  return initData;
+          }) ?? [],
+      };
+    }) || []
+  );
 }

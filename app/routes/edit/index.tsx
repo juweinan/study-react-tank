@@ -20,7 +20,7 @@ import dayjs from 'dayjs';
 import { useImmer } from 'use-immer';
 
 import { useAuthStore } from '~/stores';
-import { getFlowItemConfigList } from '~/api';
+import { createTankProject, getFlowItemConfigList, submitTankProject } from '~/api';
 import type { TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
 import { useInitStepList, useLoadFormOption } from './hook';
 import { getTableColumns } from './table.columns';
@@ -42,7 +42,8 @@ export default function EditPage() {
   const [pageType, setPageType] = useState('');
   const [trainModalShow, setTrainModalShow] = useState(false);
   const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
-  const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList } = useLoadFormOption();
+  const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList, tankPhaseTypeOptions } =
+    useLoadFormOption();
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -50,6 +51,8 @@ export default function EditPage() {
 
   const tableColumns = getTableColumns({
     checkList,
+    cbsWorkTrainList: extraFormData.cbsWorkTrainList!,
+    workStepList: extraFormData.workStepList ?? [],
     onTableRowChange(index, newValue) {},
     onTrainModalShow(value, record, index) {
       console.log('11111');
@@ -198,6 +201,11 @@ export default function EditPage() {
     });
   }, []);
 
+  /**
+   * 储罐名称 Change
+   * @param _
+   * @param option
+   */
   const onTankNameChange = (_: string, option?: TankListDto | TankListDto[]) => {
     const { medium, tankType, code, name, tankTypeName } = option as TankListDto;
     setExtraFormData((draft) => {
@@ -211,18 +219,29 @@ export default function EditPage() {
     });
   };
 
+  /**
+   * 储罐作业方式 Change
+   * @param tankFlowId
+   * @param option
+   */
   const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
     const result = await getFlowItemConfigList({ tankFlowId });
+    const workStepList = useInitStepList(result.data, tankPhaseTypeOptions);
+    console.log('workStepList', workStepList);
     setExtraFormData((draft) => {
       draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
-      draft.workStepList = useInitStepList(result.data);
+      draft.workStepList = workStepList;
       draft.cbsWorkTrainList = [];
     });
     formRef.current?.setFieldsValue({
-      workStepList: useInitStepList(result.data),
+      workStepList,
     });
   };
 
+  /**
+   * 保存/提交
+   * @param isSubmit
+   */
   const onSubmit = async (isSubmit = false) => {
     if (isSubmit) {
       await formRef.current?.validateFields();
@@ -235,6 +254,9 @@ export default function EditPage() {
       preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
     };
     console.log('Success:', payload);
+    const requestApi = isSubmit ? submitTankProject : createTankProject;
+    await requestApi(payload);
+    navigate(-1);
   };
 
   return (

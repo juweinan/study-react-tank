@@ -251,7 +251,7 @@ export interface TankWorkDto {
   applyTime: string;
   applyUnit: string;
   applyUnitName: string;
-  cbsWorkTrainList: unknown[] | null;
+  cbsWorkTrainList: any[];
   createByName: string | null;
   createTime: string;
   curPhase: string;
@@ -366,42 +366,23 @@ export interface WorkTrainDto {
 }
 
 /** 初始化后的作业步骤关联的培训数据 */
-export type WorkTrainFormItemDto =
-  | (Omit<TrainConfigInfoDto, 'id'> & { id: undefined; trainConfigId: string })
-  | (Omit<WorkTrainDto, 'id'> & { id: undefined; trainConfigId: string });
+export type WorkTrainFormItemDto = Omit<TrainConfigInfoDto, 'id'> & { id: undefined; trainConfigId: string };
 
-/** 初始化后的作业步骤项（表单回显数据） */
-export interface TankWorkStepItemDto
-  extends Omit<
-    TankWorkStepDto,
-    | 'id'
-    | 'phaseType'
-    | 'phaseTypeName'
-    | 'checklistId'
-    | 'checklistIdName'
-    | 'checklistName'
-    | 'trainConfigInfo'
-    | 'ticketTypes'
-    | 'workTrainList'
-  > {
+/** 初始化后的作业步骤项（表单表格行数据） */
+export interface TankWorkStepGroupDto extends Omit<
+  TankWorkStepDto,
+  'id' | 'checklistName' | 'ticketTypes' | 'workTrainList'
+> {
+  /** 表格行主键，由表单/表格重新生成 */
   id: undefined;
+  /** 接口原始步骤 id */
   stepId: string;
-  checklistId: string | null;
-  checklistIdName: {
-    name: string | null;
-    id: string | null;
-  };
-  checklistName?: string | null;
-  trainConfigInfo: TrainConfigInfoDto[];
-  ticketTypes?: (string | null)[] | null;
+  /** 检查表名称（取自接口的 checklistIdName） */
+  checklistName: string | null;
+  /** 特殊作业类型 */
+  ticketTypes: (string | null)[];
+  /** 关联的培训配置 */
   workTrainList: WorkTrainFormItemDto[];
-}
-
-/** 初始化后的作业流程步骤分组（按 phaseType 聚合） */
-export interface TankWorkStepGroupDto {
-  phaseType: string;
-  phaseTypeName: string;
-  children: TankWorkStepItemDto[];
 }
 
 /** 作业步骤关联的培训配置 */
