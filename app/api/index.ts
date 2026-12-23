@@ -113,7 +113,8 @@ export function getCheckList(params: { isEnable: string }): Promise<ResponseDto<
   return request.get('/tank/checklist/list', { params });
 }
 
-export function createTankProject(data: any): Promise<ResponseDto<boolean>> {
+/** 储罐作业保存 */
+export function createTankProject(data: Partial<TankWorkDto>): Promise<ResponseDto<boolean>> {
   return request({
     url: '/tank/tank/work/save',
     method: 'post',
@@ -121,7 +122,8 @@ export function createTankProject(data: any): Promise<ResponseDto<boolean>> {
   });
 }
 
-export function submitTankProject(data: any): Promise<ResponseDto<boolean>> {
+/** 储罐作业提交 */
+export function submitTankProject(data: Partial<TankWorkDto>): Promise<ResponseDto<boolean>> {
   return request({
     url: '/tank/tank/work/submit',
     method: 'post',

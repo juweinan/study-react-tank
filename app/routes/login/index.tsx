@@ -4,7 +4,7 @@ import { Card, Form, Input, Select, Button } from 'antd';
 import type {} from 'antd';
 import { useLoaderData } from '@/routes/login/hooks';
 import { login, getUserInfo } from '@/api';
-import type { LoginPayloadDto } from '@/api/types';
+import type { LoginPayloadDto, TenantDto } from '@/api/types';
 import { useAuthStore } from '@/stores';
 import { encryption } from '@/utils/encrypt';
 
@@ -24,8 +24,8 @@ export default function LoginPage() {
     configUserInfo(result.data);
   };
 
-  const onTenantChange = (_: number, option: any) => {
-    tenantIdRef.current = option.id;
+  const onTenantChange = (_: string, option?: TenantDto | TenantDto[]) => {
+    tenantIdRef.current = (option as TenantDto)?.id ?? 0;
   };
 
   const onFinish = async (payload: LoginPayloadDto) => {

@@ -1,18 +1,18 @@
 import { Space, Button, Input, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
-import type { ChecklistDto, TankWorkStepGroupDto } from '@/api/types';
+import type { ChecklistDto, TankWorkStepGroupDto, WorkTrainFormItemDto } from '@/api/types';
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
 
 export interface TableColumnsActions {
   checkList: ChecklistDto[];
-  cbsWorkTrainList: any[];
+  cbsWorkTrainList: WorkTrainFormItemDto[];
   /** 当前表格数据，用于计算合并单元格 */
   workStepList: TankWorkStepGroupDto[];
   onTableRowChange: <K extends keyof TankWorkStepGroupDto>(
     index: number,
     dataList: { field: K; value: TankWorkStepGroupDto[K] }[],
   ) => void;
-  onTrainModalShow: (record: TankWorkStepGroupDto, index: number, trainType: TRAIN_TYPE_ENUM) => void;
+  onTrainModalShow: (index: number, trainType: TRAIN_TYPE_ENUM) => void;
   onAddStep: (index: number) => void;
   onDeleteStep: (index: number) => void;
 }
@@ -99,10 +99,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
         const displayValue = [...new Set(ticketTypeNameList || [])]?.join('、');
         // 详情展示：displayValue
         return (
-          <Input
-            value={displayValue}
-            onClick={() => actions.onTrainModalShow(record, index, TRAIN_TYPE_ENUM.ALARM_EDU)}
-          />
+          <Input value={displayValue} onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.ALARM_EDU)} />
         );
       },
     },
@@ -158,7 +155,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
           <Input
             value={displayValue}
             placeholder='请选择承包商培训学习'
-            onClick={() => actions.onTrainModalShow(record, index, TRAIN_TYPE_ENUM.CBS_TRAIN)}
+            onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.CBS_TRAIN)}
           />
         );
       },

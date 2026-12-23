@@ -42,7 +42,7 @@ const tableColumns: TableColumnsType<TrainConfigInfoDto> = [
     key: 'sourceFileName.original',
     align: 'center',
     minWidth: 200,
-    render: (_: string, record: any) => record.sourceFileName.original,
+    render: (_: string, record: TrainConfigInfoDto) => record.sourceFileName.original,
   },
   {
     title: '事故简介',

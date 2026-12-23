@@ -253,7 +253,7 @@ export interface TankWorkDto {
   applyTime: string;
   applyUnit: string;
   applyUnitName: string;
-  cbsWorkTrainList: any[];
+  cbsWorkTrainList: WorkTrainFormItemDto[];
   createByName: string | null;
   createTime: string;
   curPhase: string;
@@ -414,6 +414,7 @@ export interface TrainConfigInfoDto {
   convertStatusName: string | null;
   convertDuration: string | number | null;
   sourceFileName: SourceFileDto;
+  trainConfigId: string;
 }
 
 /** 源文件信息 */

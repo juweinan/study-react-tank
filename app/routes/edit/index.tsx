@@ -76,7 +76,7 @@ export default function EditPage() {
         });
       });
     },
-    onTrainModalShow(_, index, trainType) {
+    onTrainModalShow(index, trainType) {
       const { workStepList, cbsWorkTrainList } = extraFormData;
       const rowIds =
         trainType === TRAIN_TYPE_ENUM.ALARM_EDU
@@ -269,7 +269,6 @@ export default function EditPage() {
   const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
     const result = await getFlowItemConfigList({ tankFlowId });
     const workStepList = useInitStepList(result.data, tankPhaseTypeOptions);
-    console.log('workStepList', workStepList);
     setExtraFormData((draft) => {
       draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
       draft.workStepList = workStepList;
@@ -299,10 +298,6 @@ export default function EditPage() {
         draft.cbsWorkTrainList = workTrainList;
       }
     });
-    onModalCancel();
-  };
-
-  const onModalCancel = () => {
     setTrainModalShow(false);
   };
 
@@ -359,7 +354,7 @@ export default function EditPage() {
       <TrainTableModal
         show={trainModalShow}
         extra={trainModalExtra}
-        onModalCancel={onModalCancel}
+        onModalCancel={() => setTrainModalShow(false)}
         onModalOk={onModalOk}
       />
     </div>
