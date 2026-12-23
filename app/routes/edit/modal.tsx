@@ -1,10 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useImmer } from 'use-immer';
-import { Modal, Table, Input, Select, Button, Row, Col, Space } from 'antd';
+import { App, Modal, Table, Input, Select, Button, Row, Col, Space } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { getDictListByType, getTrainConfigList } from '~/api';
-import type { DictDto, TrainConfigInfoDto, TrainConfigListPayload } from '~/api/types';
+import type { DictDto, TrainConfigInfoDto, TrainConfigListPayload, TrainModalPropDto } from '~/api/types';
 import type { TableColumnsType, TableProps } from 'antd';
+import type { TRAIN_TYPE_ENUM } from '~/api/enum';
+
+interface Props {
+  show: boolean;
+  extra: TrainModalPropDto;
+  onModalOk: (selectedRows: TrainConfigInfoDto[]) => void;
+  onModalCancel: () => void;
+}
 
 const tableColumns: TableColumnsType<TrainConfigInfoDto> = [
   {
@@ -45,10 +53,15 @@ const tableColumns: TableColumnsType<TrainConfigInfoDto> = [
   },
 ];
 
-export function TrainTableModal(props: { show: boolean }) {
+export function TrainTableModal(props: Props) {
+  const { message } = App.useApp();
   const [searchPayload, setSearchPayload] = useImmer<TrainConfigListPayload>({});
   const [workTypeOption, setWorkTypeOption] = useState<DictDto[]>([]);
   const [tableData, setTableData] = useState<TrainConfigInfoDto[]>([]);
+  // 表格当前选中的行 key（对应 record.id）
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  // 表格当前选中的行数据
+  const [selectedRows, setSelectedRows] = useState<TrainConfigInfoDto[]>([]);
 
   const onSearchFormItemChange = <K extends keyof TrainConfigListPayload>(
     value: TrainConfigListPayload[K],
@@ -60,22 +73,42 @@ export function TrainTableModal(props: { show: boolean }) {
   };
 
   const rowSelection: TableProps<TrainConfigInfoDto>['rowSelection'] = {
+    selectedRowKeys,
     onChange: (selectedRowKeys: React.Key[], selectedRows: TrainConfigInfoDto[]) => {
-      console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows);
+      setSelectedRowKeys(selectedRowKeys);
+      setSelectedRows(selectedRows);
     },
-    getCheckboxProps: (record: TrainConfigInfoDto) => ({
-      disabled: record.name === 'Disabled User', // Column configuration not to be checked
-      name: record.name,
-    }),
   };
+
+  const onModalOk = () => {
+    if (selectedRows.length === 0) {
+      message.warning('请至少选择一条');
+      return;
+    }
+    props.onModalOk(selectedRows);
+  };
+
   const getWorkTypeOption = async () => {
     const result = await getDictListByType('tank_ticket_type');
     setWorkTypeOption(result.data);
   };
 
-  const getTableData = async () => {
-    const result = await getTrainConfigList(searchPayload);
+  const getTableData = async (trainType?: TRAIN_TYPE_ENUM) => {
+    const result = await getTrainConfigList({ ...searchPayload, trainType });
     setTableData(result.data);
+    return result.data;
+  };
+
+  /**
+   * 初始化弹窗表格状态：按 trainType 拉取数据，并根据带入的 ids 选中匹配的行
+   */
+  const initTableState = async () => {
+    const ids = props.extra.rowIds ?? [];
+    const data = await getTableData(props.extra.trainType);
+    // 只选中当前表格数据中存在的行
+    const matchedRows = data.filter((item) => ids.includes(item.id));
+    setSelectedRowKeys(matchedRows.map((item) => item.id));
+    setSelectedRows(matchedRows);
   };
 
   useEffect(() => {
@@ -83,8 +116,14 @@ export function TrainTableModal(props: { show: boolean }) {
     getTableData();
   }, []);
 
+  useEffect(() => {
+    if (props.show) {
+      initTableState();
+    }
+  }, [props.show]);
+
   return (
-    <Modal title='选择警示教育内容' open={props.show} width={1000}>
+    <Modal title='选择警示教育内容' open={props.show} width={1000} onOk={onModalOk} onCancel={props.onModalCancel}>
       <Row gutter={7}>
         <Col span={6}>
           <Select
@@ -115,6 +154,7 @@ export function TrainTableModal(props: { show: boolean }) {
       </Row>
 
       <Table
+        rowKey='id'
         rowSelection={{ type: 'checkbox', ...rowSelection }}
         className='mt-6'
         bordered

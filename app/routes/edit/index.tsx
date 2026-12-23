@@ -21,10 +21,18 @@ import { useImmer } from 'use-immer';
 
 import { useAuthStore } from '~/stores';
 import { createTankProject, getFlowItemConfigList, submitTankProject } from '~/api';
-import type { TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
+import type {
+  TankListDto,
+  TankWorkDto,
+  TankWorkStepGroupDto,
+  TankWorkTypeDto,
+  TrainConfigInfoDto,
+  TrainModalPropDto,
+} from '@/api/types';
 import { useInitStepList, useLoadFormOption } from './hook';
 import { getTableColumns } from './table.columns';
 import { TrainTableModal } from './modal';
+import { TRAIN_TYPE_ENUM } from '~/api/enum';
 
 const pageTypeWithTitle = {
   detail: '详情',
@@ -41,6 +49,11 @@ export default function EditPage() {
 
   const [pageType, setPageType] = useState('');
   const [trainModalShow, setTrainModalShow] = useState(false);
+  const [trainModalExtra, setTrainModalExtra] = useState<TrainModalPropDto>({
+    rowIds: [],
+    trainType: undefined,
+    index: -1,
+  });
   const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
   const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList, tankPhaseTypeOptions } =
     useLoadFormOption();
@@ -49,14 +62,47 @@ export default function EditPage() {
   const navigate = useNavigate();
   const { userInfo } = useAuthStore();
 
+  // 作业流程表格列配置
   const tableColumns = getTableColumns({
     checkList,
     cbsWorkTrainList: extraFormData.cbsWorkTrainList!,
     workStepList: extraFormData.workStepList ?? [],
-    onTableRowChange(index, newValue) {},
-    onTrainModalShow(value, record, index) {
-      console.log('11111');
+    onTableRowChange(index, dataList) {
+      setExtraFormData((draft) => {
+        const row = draft.workStepList?.[index];
+        if (!row) return;
+        dataList.forEach(({ field, value }) => {
+          (row as Record<string, unknown>)[field] = value;
+        });
+      });
+    },
+    onTrainModalShow(_, index, trainType) {
+      const { workStepList, cbsWorkTrainList } = extraFormData;
+      const rowIds =
+        trainType === TRAIN_TYPE_ENUM.ALARM_EDU
+          ? (workStepList as TankWorkStepGroupDto[])[index]?.workTrainList?.map((item) => item.trainConfigId)
+          : cbsWorkTrainList?.map((item) => item.trainConfigId);
       setTrainModalShow(true);
+      setTrainModalExtra({ rowIds, trainType, index });
+    },
+    onAddStep(index) {
+      setExtraFormData((draft) => {
+        const list = draft.workStepList;
+        if (!list) return;
+        const { phaseType, phaseTypeName } = list[index];
+        list.splice(index + 1, 0, {
+          _id: Date.now(), // 添加 _id 主要用于批量删除时匹配到 index
+          phaseType,
+          phaseTypeName,
+          ticketTypes: [],
+          workTrainList: [],
+        });
+      });
+    },
+    onDeleteStep(index) {
+      setExtraFormData((draft) => {
+        draft.workStepList?.splice(index, 1);
+      });
     },
   });
 
@@ -163,11 +209,7 @@ export default function EditPage() {
         <div>
           <Row gutter={7}>
             <Col span={24}>
-              <Form.Item<TankWorkDto>
-                label={null}
-                name='workStepList'
-                rules={[{ required: true, message: '请选择申请单位' }]}
-              >
+              <Form.Item<TankWorkDto> label={null} name='workStepList'>
                 <Table
                   bordered
                   tableLayout='auto'
@@ -233,9 +275,35 @@ export default function EditPage() {
       draft.workStepList = workStepList;
       draft.cbsWorkTrainList = [];
     });
-    formRef.current?.setFieldsValue({
-      workStepList,
+  };
+
+  /**
+   * 作业流程选择弹窗
+   * @param selectedRows
+   */
+  const onModalOk = (selectedRows: TrainConfigInfoDto[]) => {
+    const { trainType, index } = trainModalExtra;
+    // 与 formatterWorkStepList 中 workTrainList 的结构保持一致
+    const workTrainList = selectedRows.map((item) => ({
+      ...item,
+      trainConfigId: item.id,
+      id: undefined,
+    }));
+    setExtraFormData((draft) => {
+      if (trainType === TRAIN_TYPE_ENUM.ALARM_EDU) {
+        const row = index !== undefined && index >= 0 ? draft.workStepList?.[index] : undefined;
+        if (!row) return;
+        row.workTrainList = workTrainList;
+        row.ticketTypes = [...new Set(selectedRows.map((item) => item.ticketType))];
+      } else if (trainType === TRAIN_TYPE_ENUM.CBS_TRAIN) {
+        draft.cbsWorkTrainList = workTrainList;
+      }
     });
+    onModalCancel();
+  };
+
+  const onModalCancel = () => {
+    setTrainModalShow(false);
   };
 
   /**
@@ -243,17 +311,18 @@ export default function EditPage() {
    * @param isSubmit
    */
   const onSubmit = async (isSubmit = false) => {
-    if (isSubmit) {
-      await formRef.current?.validateFields();
-    }
+    await formRef.current?.validateFields();
     const formValues = formRef.current?.getFieldsValue(true);
     const payload = {
       ...extraFormData,
       ...formValues,
+      workStepList: extraFormData.workStepList?.map((item, sort) => ({
+        ...item,
+        sort,
+      })),
       preStartTime: dayjs(formValues.preStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
       preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
     };
-    console.log('Success:', payload);
     const requestApi = isSubmit ? submitTankProject : createTankProject;
     await requestApi(payload);
     navigate(-1);
@@ -287,7 +356,12 @@ export default function EditPage() {
           <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
         </Form>
       </Card>
-      <TrainTableModal show={trainModalShow} />
+      <TrainTableModal
+        show={trainModalShow}
+        extra={trainModalExtra}
+        onModalCancel={onModalCancel}
+        onModalOk={onModalOk}
+      />
     </div>
   );
 }

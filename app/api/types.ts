@@ -1,3 +1,5 @@
+import type { TRAIN_TYPE_ENUM } from './enum';
+
 /** 接口响应体 */
 export interface ResponseDto<T> {
   code: string;
@@ -368,22 +370,29 @@ export interface WorkTrainDto {
 /** 初始化后的作业步骤关联的培训数据 */
 export type WorkTrainFormItemDto = Omit<TrainConfigInfoDto, 'id'> & { id: undefined; trainConfigId: string };
 
-/** 初始化后的作业步骤项（表单表格行数据） */
-export interface TankWorkStepGroupDto extends Omit<
-  TankWorkStepDto,
-  'id' | 'checklistName' | 'ticketTypes' | 'workTrainList'
-> {
+/**
+ * 初始化后的作业步骤项（表单表格行数据）
+ * 手动新增的行只有 phaseType、phaseTypeName、ticketTypes、workTrainList 等字段，
+ * 接口返回的其余字段在新增行中不存在，因此除阶段相关字段外均为可选
+ */
+export type TankWorkStepGroupDto = Partial<
+  Omit<TankWorkStepDto, 'id' | 'phaseType' | 'phaseTypeName' | 'checklistName' | 'ticketTypes' | 'workTrainList'>
+> & {
+  /** 手动新增行的唯一标识，主要用于批量删除时匹配 */
+  _id?: number;
   /** 表格行主键，由表单/表格重新生成 */
-  id: undefined;
-  /** 接口原始步骤 id */
-  stepId: string;
+  id?: undefined;
+  /** 接口原始步骤 id，手动新增的行不存在 */
+  stepId?: string;
+  phaseType: string;
+  phaseTypeName: string;
   /** 检查表名称（取自接口的 checklistIdName） */
-  checklistName: string | null;
+  checklistName?: string | null;
   /** 特殊作业类型 */
-  ticketTypes: (string | null)[];
+  ticketTypes?: (string | null)[];
   /** 关联的培训配置 */
-  workTrainList: WorkTrainFormItemDto[];
-}
+  workTrainList?: WorkTrainFormItemDto[];
+};
 
 /** 作业步骤关联的培训配置 */
 export interface TrainConfigInfoDto {
@@ -453,4 +462,10 @@ export interface ChecklistDto {
   sort: number;
   updateByName: string | null;
   updateTime: string;
+}
+
+export interface TrainModalPropDto {
+  rowIds?: string[];
+  trainType?: TRAIN_TYPE_ENUM;
+  index?: number;
 }

@@ -8,8 +8,13 @@ export interface TableColumnsActions {
   cbsWorkTrainList: any[];
   /** 当前表格数据，用于计算合并单元格 */
   workStepList: TankWorkStepGroupDto[];
-  onTableRowChange: (index: number, newValue: unknown) => void;
-  onTrainModalShow: (record: TankWorkStepGroupDto, index: number, type: TRAIN_TYPE_ENUM) => void;
+  onTableRowChange: <K extends keyof TankWorkStepGroupDto>(
+    index: number,
+    dataList: { field: K; value: TankWorkStepGroupDto[K] }[],
+  ) => void;
+  onTrainModalShow: (record: TankWorkStepGroupDto, index: number, trainType: TRAIN_TYPE_ENUM) => void;
+  onAddStep: (index: number) => void;
+  onDeleteStep: (index: number) => void;
 }
 
 /**
@@ -73,7 +78,10 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
         record.stepId ? (
           value
         ) : (
-          <Input value={value} onChange={(e) => actions.onTableRowChange(index, e.target.value)} />
+          <Input
+            value={value}
+            onChange={(e) => actions.onTableRowChange(index, [{ field: 'stepName', value: e.target.value }])}
+          />
         ),
     },
     {
@@ -113,7 +121,12 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
             value={value}
             fieldNames={{ label: 'name', value: 'id' }}
             options={actions.checkList}
-            onChange={(newValue) => actions.onTableRowChange(index, newValue)}
+            onChange={(newValue, option) =>
+              actions.onTableRowChange(index, [
+                { field: 'checklistId', value: newValue },
+                { field: 'checklistName', value: (option as ChecklistDto)!.name },
+              ])
+            }
           />
         ),
     },
@@ -138,7 +151,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       width: 200,
       // 所有行合并为第一行的单元格
       onCell: (_record, index) => getContractTrainCellSpan(actions.workStepList, index ?? 0),
-      render: (value: string, record: TankWorkStepGroupDto, index: number) => {
+      render: (_: string, record: TankWorkStepGroupDto, index: number) => {
         const displayValue = actions.cbsWorkTrainList?.map((item) => item.name)?.join('、');
         // 详情展示：displayValue
         return (
@@ -157,14 +170,14 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       fixed: 'end',
       width: 120,
-      render: (_: unknown, record: TankWorkStepGroupDto) => {
+      render: (_: unknown, record: TankWorkStepGroupDto, index: number) => {
         return (
           <Space>
-            <Button color='primary' variant='link'>
+            <Button color='primary' variant='link' onClick={() => actions.onAddStep(index)}>
               新增
             </Button>
             {!record.stepId && (
-              <Button color='primary' variant='link'>
+              <Button color='primary' variant='link' onClick={() => actions.onDeleteStep(index)}>
                 删除
               </Button>
             )}
