@@ -1,26 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
-import {
-  Row,
-  Col,
-  Collapse,
-  Form,
-  Button,
-  Input,
-  Select,
-  Space,
-  Card,
-  TreeSelect,
-  Upload,
-  DatePicker,
-  Table,
-} from 'antd';
+import { Row, Col, Collapse, Form, Button, Space, Card, Table, App } from 'antd';
 import type { FormInstance } from 'antd';
 import dayjs from 'dayjs';
 import { useImmer } from 'use-immer';
 
 import { useAuthStore } from '~/stores';
-import { createTankProject, getFlowItemConfigList, submitTankProject } from '~/api';
+import { createTankProject, getFlowItemConfigList, getTankAgainDetail, getTankDetail, submitTankProject } from '~/api';
 import type {
   TankListDto,
   TankWorkDto,
@@ -33,12 +19,29 @@ import { useInitStepList, useLoadFormOption } from './hook';
 import { getTableColumns } from './table.columns';
 import { TrainTableModal } from './modal';
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
+import { TankForm } from './form';
+import { TankDetail } from './detail';
 
 const pageTypeWithTitle = {
   detail: '详情',
   edit: '编辑',
   reapply: '重新申请',
 };
+
+/** 表单渲染的所有字段名 */
+const FORM_FIELD_NAMES = [
+  'applyUnit', // 申请单位
+  'applicantName', // 申请人
+  'tankId', // 储罐名称
+  'workName', // 项目名称
+  'tankMedium', // 介质
+  'tankType', // 储罐类型
+  'tankFlowId', // 储罐作业方式
+  'workUnit', // 施工单位
+  'cbsWorkTrainList', // 施工单位附件上传
+  'preStartTime', // 项目预计开始时间
+  'preEndTime', // 项目预计结束时间
+] as const satisfies readonly (keyof TankWorkDto)[];
 
 export function meta() {
   return [{ title: '储罐作业' }];
@@ -47,6 +50,7 @@ export function meta() {
 export default function EditPage() {
   const formRef = useRef<FormInstance>(null);
 
+  const [loading, setLoading] = useState(false);
   const [pageType, setPageType] = useState('');
   const [trainModalShow, setTrainModalShow] = useState(false);
   const [trainModalExtra, setTrainModalExtra] = useState<TrainModalPropDto>({
@@ -55,15 +59,17 @@ export default function EditPage() {
     index: -1,
   });
   const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
-  const { deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, checkList, tankPhaseTypeOptions } =
+  const { deptTree, tankNameList, tankTypeList, tankWorkList, tankPhaseTypeOptions, workUnitDeptTree, checkList } =
     useLoadFormOption();
 
+  const { message } = App.useApp();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { userInfo } = useAuthStore();
 
   // 作业流程表格列配置
   const tableColumns = getTableColumns({
+    isReadonly: pageType === 'detail',
     checkList,
     cbsWorkTrainList: extraFormData.cbsWorkTrainList!,
     workStepList: extraFormData.workStepList ?? [],
@@ -110,97 +116,20 @@ export default function EditPage() {
     {
       key: 'baseInfo',
       label: '项目基本信息',
-      children: (
-        <Row gutter={7}>
-          <Col span={12}>
-            <Form.Item<TankWorkDto>
-              label='申请单位'
-              name='applyUnit'
-              rules={[{ required: true, message: '请选择申请单位' }]}
-            >
-              <TreeSelect allowClear disabled treeData={deptTree} placeholder='请选择申请单位' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item<TankWorkDto>
-              label='申请人'
-              name='applicantName'
-              rules={[{ required: true, message: '请选择申请人' }]}
-            >
-              <Input allowClear disabled placeholder='请填写申请人' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label='储罐名称' name='tankId' rules={[{ required: true, message: '请选择储罐名称' }]}>
-              <Select
-                allowClear
-                options={tankNameList}
-                placeholder='请选择储罐名称'
-                onChange={(value, option) => onTankNameChange(value, option)}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label='项目名称' name='workName' rules={[{ required: true, message: '请输入项目名称' }]}>
-              <Input allowClear placeholder='请输入项目名称' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label='介质' name='tankMedium' rules={[{ required: true, message: '请输入介质' }]}>
-              <Input allowClear disabled placeholder='请输入介质' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label='储罐类型' name='tankType' rules={[{ required: true, message: '请选择储罐类型' }]}>
-              <Select allowClear disabled options={tankTypeList} placeholder='请选择储罐类型' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label='储罐作业方式'
-              name='tankFlowId'
-              rules={[{ required: true, message: '请选择储罐作业方式' }]}
-            >
-              <Select
-                allowClear
-                options={tankWorkList}
-                placeholder='请选择储罐作业方式'
-                onChange={(value, option) => onTankWorkTypeChange(value, option)}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label='施工单位' name='workUnit' rules={[{ required: true, message: '请选择施工单位' }]}>
-              <TreeSelect allowClear multiple treeData={workUnitDeptTree} placeholder='请选择施工单位' />
-            </Form.Item>
-          </Col>
-          <Col span={24}>
-            <Form.Item label='施工单位附件上传' name='cbsWorkTrainList'>
-              <Upload>
-                <Button>上传文件</Button>
-              </Upload>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label='项目预计开始时间'
-              name='preStartTime'
-              rules={[{ required: true, message: '请选择项目预计开始时间' }]}
-            >
-              <DatePicker className='w-full' allowClear placeholder='请选择项目预计开始时间' />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label='项目预计结束时间'
-              name='preEndTime'
-              rules={[{ required: true, message: '请选择项目预计结束时间' }]}
-            >
-              <DatePicker className='w-full' allowClear placeholder='请选择项目预计结束时间' />
-            </Form.Item>
-          </Col>
-        </Row>
-      ),
+      children:
+        pageType === 'detail' ? (
+          <TankDetail extraFormData={extraFormData} />
+        ) : (
+          <TankForm
+            deptTree={deptTree}
+            tankNameList={tankNameList}
+            tankTypeList={tankTypeList}
+            tankWorkList={tankWorkList}
+            workUnitDeptTree={workUnitDeptTree}
+            onTankNameChange={(option) => onTankNameChange(option)}
+            onTankWorkTypeChange={(...args) => onTankWorkTypeChange(...args)}
+          />
+        ),
     },
     {
       key: 'workflow',
@@ -227,9 +156,9 @@ export default function EditPage() {
   ];
 
   useEffect(() => {
-    const id = searchParams.get('id');
-    const pageType = searchParams.get('pageType');
-    setPageType(pageType || '');
+    const id = searchParams.get('id') || undefined;
+    const pageType = searchParams.get('pageType') || '';
+    setPageType(pageType);
     document.title = pageTypeWithTitle[pageType as keyof typeof pageTypeWithTitle] || '';
 
     // 初始化 form 表单的值
@@ -238,17 +167,50 @@ export default function EditPage() {
       applicantName: userInfo?.sysUser?.name,
     });
     setExtraFormData((draft) => {
-      draft.id = id || undefined;
+      draft.id = id;
       draft.applicant = userInfo?.sysUser?.userId;
     });
+    getTankDetailData(id, pageType);
   }, []);
+
+  const getTankDetailData = async (id?: string, pageType?: string) => {
+    if (!id) return;
+    let detailData: Partial<TankWorkDto> = {};
+    if (pageType === 'reapply') {
+      const result = await getTankAgainDetail(id);
+      result.data.workStepList?.forEach((stepItem) => {
+        stepItem.checklistId = undefined;
+        stepItem.checklistName = undefined;
+        stepItem.ticketTypes = [];
+        stepItem.ticketTypesName = [];
+        stepItem.workTrainList = [];
+        // 因为再次预约时要清除部分字段，所以这些字段是可编辑的
+        stepItem.isEditable = true;
+        result.data.cbsWorkTrainList = [];
+        detailData = result.data;
+      });
+    } else {
+      const result = await getTankDetail(id);
+      detailData = result.data;
+    }
+    setExtraFormData(detailData);
+    console.log(detailData);
+    const initFormData: Partial<Record<keyof TankWorkDto, unknown>> = {};
+    FORM_FIELD_NAMES.forEach((field) => {
+      initFormData[field] = detailData[field];
+    });
+    // DatePicker 的值必须是 dayjs 对象；空值传 undefined，避免 dayjs(undefined) 变成当前时间
+    initFormData.preStartTime = detailData.preStartTime ? dayjs(detailData.preStartTime) : undefined;
+    initFormData.preEndTime = detailData.preEndTime ? dayjs(detailData.preEndTime) : undefined;
+    formRef.current?.setFieldsValue(initFormData);
+  };
 
   /**
    * 储罐名称 Change
    * @param _
    * @param option
    */
-  const onTankNameChange = (_: string, option?: TankListDto | TankListDto[]) => {
+  const onTankNameChange = (option?: TankListDto | TankListDto[]) => {
     const { medium, tankType, code, name, tankTypeName } = option as TankListDto;
     setExtraFormData((draft) => {
       draft.tankName = `${code}${name}`;
@@ -307,6 +269,7 @@ export default function EditPage() {
    */
   const onSubmit = async (isSubmit = false) => {
     await formRef.current?.validateFields();
+    setLoading(true);
     const formValues = formRef.current?.getFieldsValue(true);
     const payload = {
       ...extraFormData,
@@ -320,6 +283,8 @@ export default function EditPage() {
     };
     const requestApi = isSubmit ? submitTankProject : createTankProject;
     await requestApi(payload);
+    message.success('操作成功');
+    setLoading(false);
     navigate(-1);
   };
 
@@ -335,10 +300,10 @@ export default function EditPage() {
               <Button onClick={() => navigate(-1)}>返回</Button>
               {pageType !== 'detail' && (
                 <>
-                  <Button type='primary' onClick={() => onSubmit()}>
+                  <Button type='primary' loading={loading} onClick={() => onSubmit()}>
                     保存预约
                   </Button>
-                  <Button type='primary' onClick={() => onSubmit(true)}>
+                  <Button type='primary' loading={loading} onClick={() => onSubmit(true)}>
                     提交预约
                   </Button>
                 </>

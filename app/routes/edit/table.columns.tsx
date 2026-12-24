@@ -4,6 +4,7 @@ import type { ChecklistDto, TankWorkStepGroupDto, WorkTrainFormItemDto } from '@
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
 
 export interface TableColumnsActions {
+  isReadonly: boolean;
   checkList: ChecklistDto[];
   cbsWorkTrainList: WorkTrainFormItemDto[];
   /** 当前表格数据，用于计算合并单元格 */
@@ -75,7 +76,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       minWidth: 200,
       // 手动新增的是输入框，否则就是文本
       render: (value: string, record: TankWorkStepGroupDto, index: number) =>
-        record.stepId ? (
+        actions.isReadonly || record.stepId ? (
           value
         ) : (
           <Input
@@ -90,15 +91,15 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       key: 'ticketTypesName',
       align: 'center',
       width: 200,
-      // 点击输入框，显示弹窗选择内容
       render: (_: string, record: TankWorkStepGroupDto, index: number) => {
         const ticketTypeNameList = record.workTrainList
           ?.filter((item) => item.trainType === TRAIN_TYPE_ENUM.ALARM_EDU)
           ?.map((item) => item.ticketTypeName);
 
         const displayValue = [...new Set(ticketTypeNameList || [])]?.join('、');
-        // 详情展示：displayValue
-        return (
+        return actions.isReadonly ? (
+          displayValue
+        ) : (
           <Input value={displayValue} onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.ALARM_EDU)} />
         );
       },
@@ -111,7 +112,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       width: 200,
       // 手动新增的是输入框，否则就是文本框
       render: (value: string, record: TankWorkStepGroupDto, index: number) =>
-        record.stepId ? (
+        (actions.isReadonly || record.stepId) && !record.isEditable ? (
           value
         ) : (
           <Select
@@ -146,12 +147,12 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       key: 'contractTrain',
       align: 'center',
       width: 200,
-      // 所有行合并为第一行的单元格
       onCell: (_record, index) => getContractTrainCellSpan(actions.workStepList, index ?? 0),
-      render: (_: string, record: TankWorkStepGroupDto, index: number) => {
+      render: (_: unknown, __: unknown, index: number) => {
         const displayValue = actions.cbsWorkTrainList?.map((item) => item.name)?.join('、');
-        // 详情展示：displayValue
-        return (
+        return actions.isReadonly ? (
+          displayValue
+        ) : (
           <Input
             value={displayValue}
             placeholder='请选择承包商培训学习'
@@ -166,6 +167,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       key: 'action',
       align: 'center',
       fixed: 'end',
+      hidden: actions.isReadonly,
       width: 120,
       render: (_: unknown, record: TankWorkStepGroupDto, index: number) => {
         return (

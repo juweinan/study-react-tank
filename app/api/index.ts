@@ -130,3 +130,17 @@ export function submitTankProject(data: Partial<TankWorkDto>): Promise<ResponseD
     data,
   });
 }
+
+export function getTankDetail(id?: string): Promise<ResponseDto<Partial<TankWorkDto>>> {
+  return request({
+    url: `/tank/tank/work/${id}`,
+    method: 'get',
+  });
+}
+
+export function getTankAgainDetail(id?: string): Promise<ResponseDto<Partial<TankWorkDto>>> {
+  return request({
+    url: `/tank/tank/work/again/${id}`,
+    method: 'get'
+  })
+}

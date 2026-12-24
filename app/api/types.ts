@@ -390,8 +390,10 @@ export type TankWorkStepGroupDto = Partial<
   checklistName?: string | null;
   /** 特殊作业类型 */
   ticketTypes?: (string | null)[];
+  ticketTypesName?: (string | null)[];
   /** 关联的培训配置 */
   workTrainList?: WorkTrainFormItemDto[];
+  isEditable?: boolean;
 };
 
 /** 作业步骤关联的培训配置 */

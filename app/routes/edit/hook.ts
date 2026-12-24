@@ -25,12 +25,12 @@ export function useLoadFormOption() {
   const [tankNameList, setNameTankList] = useState<TankListDto[]>([]);
   const getTankNameList = async () => {
     const result = await getTankList();
-    const tankNameList = result.data.map((item: TankListDto) => ({
+    const nameList = result.data.map((item: TankListDto) => ({
       label: `${item.name}-${item.code}`,
       value: item.id,
       ...item,
     }));
-    setNameTankList(tankNameList);
+    setNameTankList(nameList);
   };
 
   // 储罐类型
