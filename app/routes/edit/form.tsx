@@ -1,4 +1,4 @@
-import { Row, Col, Form, Button, Input, Select, TreeSelect, Upload, DatePicker } from 'antd';
+import { Row, Col, Form, Input, Select, TreeSelect, DatePicker } from 'antd';
 import type { DeptTreeDto, DictDto, TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
 
 interface Props {
@@ -72,13 +72,6 @@ export function TankForm({ deptTree, tankNameList, tankTypeList, tankWorkList, w
           <TreeSelect allowClear multiple treeData={workUnitDeptTree} placeholder='请选择施工单位' />
         </Form.Item>
       </Col>
-      {/* <Col span={24}>
-        <Form.Item label='施工单位附件上传' name='cbsWorkTrainList'>
-          <Upload>
-            <Button>上传文件</Button>
-          </Upload>
-        </Form.Item>
-      </Col> */}
       <Col span={12}>
         <Form.Item
           label='项目预计开始时间'

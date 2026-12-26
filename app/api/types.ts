@@ -2,14 +2,14 @@ import type { TRAIN_TYPE_ENUM } from './enum';
 
 /** 接口响应体 */
 export interface ResponseDto<T> {
-  code: string;
+  code: number;
   data: T;
   msg: string;
 }
 
 /** 分页列表接口响应体 */
 export interface ResponsePageDto<T> {
-  code: string;
+  code: number;
   data: {
     current: number;
     pages: number;
@@ -263,7 +263,7 @@ export interface TankWorkDto {
   flowCaseId: string;
   id: string;
   otherFiles: string | null;
-  otherFilesName: string | null;
+  otherFilesName: SourceFileDto[] | null;
   preEndTime: string;
   preStartTime: string;
   startTime: string | null;

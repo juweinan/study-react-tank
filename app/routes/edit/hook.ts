@@ -94,12 +94,8 @@ export function useLoadFormOption() {
  * @param stepList
  * @returns
  */
-export function useInitStepList(source: TankWorkStepDto[], tankPhaseTypeOptions: DictDto[]): TankWorkStepGroupDto[] {
+export function formatStepList(source: TankWorkStepDto[], tankPhaseTypeOptions: DictDto[]): TankWorkStepGroupDto[] {
   const stepList = formatterWorkStepList(source);
-  // 若传入不是数组，则清空表格数据
-  if (!Array.isArray(stepList)) {
-    return [];
-  }
 
   // 按照期望的 phaseType 顺序排序，未命中的放到末尾
   const order = tankPhaseTypeOptions.map((item) => item.value);

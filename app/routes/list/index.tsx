@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useImmer } from 'use-immer';
 import { useNavigate } from 'react-router';
+import dayjs from 'dayjs';
 
 import { Row, Col, Card, Form, TreeSelect, DatePicker, Select, Input, Button, Table, Pagination } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
@@ -11,6 +12,13 @@ import type { TankListPayloadDto, TankWorkDto } from '@/api/types';
 import type { FormInstance } from 'antd';
 import { useLoadSearchOption } from './hook';
 import { getTableColumns } from './table.columns';
+
+const SEARCH_INIT_FORM_DATA: TankListPayloadDto = {
+  searchDeptId: undefined,
+  rangeTime: undefined,
+  isAll: 'N',
+  keyword: '',
+};
 
 const initPageData = {
   current: 1,
@@ -53,15 +61,24 @@ export default function ListPage() {
     navigate(`/edit?pageType=create`);
   };
 
-  const onSearch = async (payload: TankListPayloadDto) => {
+  const onSearch = async (payload: TankListPayloadDto, current?: number, size: number = pageData.pageSize) => {
     try {
       setLoading(() => true);
-      const { current, pageSize: size } = pageData;
-      const result = await getTankPage({ ...payload, current, size });
+      const [searchStartTime, searchEndTime] = payload.rangeTime || [];
+      const result = await getTankPage({
+        ...payload,
+        current: current || 1,
+        size,
+        rangeTime: undefined,
+        searchStartTime: searchStartTime ? dayjs(searchStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss') : '',
+        searchEndTime: searchEndTime ? dayjs(searchEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss') : '',
+      });
       const { records, total } = result.data;
       setTableData(() => records);
       setPageData((draft) => {
         draft.total = total;
+        draft.current = current || 1;
+        draft.pageSize = size;
       });
       setLoading(() => false);
     } catch (error) {
@@ -69,7 +86,18 @@ export default function ListPage() {
     }
   };
 
+  const onReset = async () => {
+    searchFormRef.current?.resetFields();
+    if (pageData.current === 1) {
+      onSearch(SEARCH_INIT_FORM_DATA);
+    } else {
+      onPageChange(1, pageData.pageSize);
+    }
+  };
+
   const onPageChange = async (page: number, pageSize: number) => {
+    const searchPayload = searchFormRef.current?.getFieldsValue(true);
+    onSearch(searchPayload, page, pageSize);
     setPageData((draft) => {
       draft.current = page;
       draft.pageSize = pageSize;
@@ -77,9 +105,8 @@ export default function ListPage() {
   };
 
   useEffect(() => {
-    const searchPayload = searchFormRef.current?.getFieldsValue(true);
-    onSearch(searchPayload);
-  }, [pageData]);
+    onReset();
+  }, []);
 
   return (
     <div className='w-full h-full bg-[#f8f8f8] p-2'>
@@ -95,7 +122,7 @@ export default function ListPage() {
         }}
       >
         {/* 搜索部分 */}
-        <Form ref={searchFormRef} onFinish={onSearch}>
+        <Form ref={searchFormRef} initialValues={SEARCH_INIT_FORM_DATA} onFinish={onSearch}>
           <Row gutter={7}>
             <Col span={6}>
               <Form.Item label={null} name='searchDeptId'>
@@ -108,7 +135,7 @@ export default function ListPage() {
               </Form.Item>
             </Col>
             <Col span={6}>
-              <Form.Item label={null} name='isAll' initialValue='N'>
+              <Form.Item label={null} name='isAll'>
                 <Select
                   allowClear
                   options={[
@@ -127,7 +154,9 @@ export default function ListPage() {
           </Row>
 
           <div className='w-full flex justify-end gap-2'>
-            <Button icon={<ReloadOutlined />}>重置</Button>
+            <Button icon={<ReloadOutlined />} onClick={onReset}>
+              重置
+            </Button>
             <Button type='primary' htmlType='submit' icon={<SearchOutlined />}>
               查询
             </Button>
@@ -143,6 +172,7 @@ export default function ListPage() {
         {/* 表格部分 */}
         <div ref={tableContainerRef} className='flex-1 overflow-auto'>
           <Table
+            rowKey='id'
             bordered
             loading={loading}
             tableLayout='auto'

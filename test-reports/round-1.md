@@ -46,7 +46,8 @@ Test Files  3 passed (3)
 | 3 | 列表搜索时间未格式化，`RangePicker` 的 `dayjs[]` 直接传给接口，与类型 `[string, string]` 不一致 | `app/routes/list/index.tsx:56-60` | 提交时格式化日期字符串，并确认后端字段为 `rangeTime` 还是 `searchStartTime/searchEndTime` |
 | 4 | 培训弹窗标题写死为“选择警示教育内容”，承包商培训场景不正确 | `app/routes/edit/modal.tsx:126` | 根据 `props.extra.trainType` 动态设置标题 |
 | 5 | 新增页无标题：列表跳转 `/edit?pageType=create`，但 `pageTypeWithTitle` 缺少 `create` | `app/routes/edit/index.tsx:25-29` | 补充 `create: '新增'` |
-| 6 | 后端返回步骤的 `isAllowRemove` 未使用，已有步骤无法按该字段判断是否可删除 | `app/routes/edit/table.columns.tsx:178` | 视业务确认删除按钮显示条件 |
+
+> 注：`isAllowRemove` 为流程步骤配置阶段字段，本页面场景不涉及，已从问题列表中移除（第 2 轮确认）。
 
 ---
 

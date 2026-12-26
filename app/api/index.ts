@@ -141,6 +141,6 @@ export function getTankDetail(id?: string): Promise<ResponseDto<Partial<TankWork
 export function getTankAgainDetail(id?: string): Promise<ResponseDto<Partial<TankWorkDto>>> {
   return request({
     url: `/tank/tank/work/again/${id}`,
-    method: 'get'
-  })
+    method: 'get',
+  });
 }

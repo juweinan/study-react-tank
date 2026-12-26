@@ -5,7 +5,7 @@ import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { getDictListByType, getTrainConfigList } from '~/api';
 import type { DictDto, TrainConfigInfoDto, TrainConfigListPayload, TrainModalPropDto } from '~/api/types';
 import type { TableColumnsType, TableProps } from 'antd';
-import type { TRAIN_TYPE_ENUM } from '~/api/enum';
+import { TRAIN_TYPE_ENUM } from '~/api/enum';
 
 interface Props {
   show: boolean;
@@ -38,11 +38,11 @@ const tableColumns: TableColumnsType<TrainConfigInfoDto> = [
   },
   {
     title: '事故文件',
-    dataIndex: 'sourceFileName.original',
-    key: 'sourceFileName.original',
+    dataIndex: 'sourceFileName',
+    key: 'sourceFileName',
     align: 'center',
     minWidth: 200,
-    render: (_: string, record: TrainConfigInfoDto) => record.sourceFileName.original,
+    render: (_: string, record: TrainConfigInfoDto) => record?.sourceFileName?.original,
   },
   {
     title: '事故简介',
@@ -80,6 +80,19 @@ export function TrainTableModal(props: Props) {
     },
   };
 
+  const onSearch = () => {
+    getTableData();
+  };
+
+  const onResetSearch = async () => {
+    const resetPayload = {
+      ticketType: undefined,
+      keyword: '',
+    };
+    setSearchPayload(resetPayload);
+    return getTableData(resetPayload);
+  };
+
   const onModalOk = () => {
     if (selectedRows.length === 0) {
       message.warning('请至少选择一条');
@@ -93,8 +106,8 @@ export function TrainTableModal(props: Props) {
     setWorkTypeOption(result.data);
   };
 
-  const getTableData = async (trainType?: TRAIN_TYPE_ENUM) => {
-    const result = await getTrainConfigList({ ...searchPayload, trainType });
+  const getTableData = async (payload: TrainConfigListPayload = searchPayload) => {
+    const result = await getTrainConfigList({ ...payload, trainType: props.extra.trainType });
     setTableData(result.data);
     return result.data;
   };
@@ -104,7 +117,7 @@ export function TrainTableModal(props: Props) {
    */
   const initTableState = async () => {
     const ids = props.extra.rowIds ?? [];
-    const data = await getTableData(props.extra.trainType);
+    const data = await onResetSearch();
     // 只选中当前表格数据中存在的行
     const matchedRows = data.filter((item) => ids.includes(item.id));
     setSelectedRowKeys(matchedRows.map((item) => item.id));
@@ -113,7 +126,6 @@ export function TrainTableModal(props: Props) {
 
   useEffect(() => {
     getWorkTypeOption();
-    getTableData();
   }, []);
 
   useEffect(() => {
@@ -123,7 +135,13 @@ export function TrainTableModal(props: Props) {
   }, [props.show]);
 
   return (
-    <Modal title='选择警示教育内容' open={props.show} width={1000} onOk={onModalOk} onCancel={props.onModalCancel}>
+    <Modal
+      title={`选择${props.extra.trainType === TRAIN_TYPE_ENUM.ALARM_EDU ? '警示教育' : '承包商培训学习'}内容`}
+      open={props.show}
+      width={1000}
+      onOk={onModalOk}
+      onCancel={props.onModalCancel}
+    >
       <Row gutter={7}>
         <Col span={6}>
           <Select
@@ -145,8 +163,10 @@ export function TrainTableModal(props: Props) {
         </Col>
         <Col span={6}>
           <Space>
-            <Button icon={<ReloadOutlined />}>重置</Button>
-            <Button type='primary' icon={<SearchOutlined />}>
+            <Button icon={<ReloadOutlined />} onClick={onResetSearch}>
+              重置
+            </Button>
+            <Button type='primary' icon={<SearchOutlined />} onClick={onSearch}>
               查询
             </Button>
           </Space>

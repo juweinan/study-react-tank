@@ -18,7 +18,7 @@ export function TankDetail({ extraFormData }: Props) {
     tankWorkTypeName,
     workUnit,
     workUnitName,
-    cbsWorkTrainList,
+    otherFilesName,
     preStartTime,
     preEndTime,
   } = extraFormData;
@@ -65,10 +65,10 @@ export function TankDetail({ extraFormData }: Props) {
       children: workUnitName?.length ? workUnitName.join('、') : workUnit?.length ? workUnit.join('、') : '-',
     },
     {
-      key: 'cbsWorkTrainList',
+      key: 'otherFilesName',
       label: '施工单位附件上传',
       span: 2,
-      children: cbsWorkTrainList?.length ? cbsWorkTrainList.map((item) => item.name).join('、') : '-',
+      children: otherFilesName?.length ? otherFilesName?.map((item) => item.original)?.join('、') : '-',
     },
     {
       key: 'preStartTime',

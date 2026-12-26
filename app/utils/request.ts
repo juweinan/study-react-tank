@@ -1,13 +1,22 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import qs from 'qs';
 
 import { useAuthStore } from '@/stores';
+import type { ResponseDto } from '@/api/types';
+import { showErrorMessage } from '@/utils/message';
 
-/** 后端统一响应结构，按实际接口约定调整 */
-export interface ApiResponse<T = unknown> {
+/** 业务成功码 */
+const SUCCESS_CODE = 0;
+
+/** 业务错误：HTTP 正常但接口返回的 code 不是成功码 */
+export class BusinessError extends Error {
   code: number;
-  message: string;
-  data: T;
+
+  constructor(code: number, message: string) {
+    super(message);
+    this.name = 'BusinessError';
+    this.code = code;
+  }
 }
 
 const request = axios.create({
@@ -16,8 +25,6 @@ const request = axios.create({
   timeout: 15_000,
 });
 
-// ---------- 请求拦截器（留空） ----------
-// 可在这里统一注入 token、租户 ID、语言等请求头
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const { tenantCode, tenantId, token } = useAuthStore.getState();
@@ -39,26 +46,32 @@ request.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error),
 );
 
-// ---------- 响应拦截器（留空） ----------
-// 可在这里统一处理业务错误码、401 跳转登录等
 request.interceptors.response.use(
-  (response) => {
-    if (response.status === 200) {
-      // 拦截器直接返回业务数据，调用方拿到的是 ApiResponse 而不是 AxiosResponse
-      return response.data as unknown as typeof response;
+  (response: AxiosResponse<ResponseDto<unknown>>) => {
+    const body = response.data;
+    // 非统一包装结构（如文件流、第三方 OAuth 原始响应）直接返回
+    if (!body || typeof body !== 'object' || typeof body.code !== 'number') {
+      return response as unknown as typeof response;
     }
-    if (response.status === 401) {
-      // TODO: 没有登录权限，跳转到登录页面
+    // 业务成功：拦截器直接返回业务数据，调用方拿到的是 ResponseDto
+    if (body.code === SUCCESS_CODE) {
+      return body as unknown as typeof response;
     }
-    return response;
+    // 业务失败：统一提示并 reject，调用方走 catch 分支
+    const errorMessage = body.msg || '请求失败';
+    showErrorMessage(errorMessage);
+    return Promise.reject(new BusinessError(body.code, errorMessage));
   },
-  (error: AxiosError) => {
+  (error: AxiosError<ResponseDto<unknown>>) => {
     // 登录失效：清空登录态并跳转登录页（已在登录页时不重复跳转）
     if (error.response?.status === 401) {
       useAuthStore.getState().logout();
       if (window.location.pathname !== '/login') {
         window.location.replace('/login');
       }
+    } else {
+      const errorMessage = error.response?.data?.msg || error.message || '网络异常，请稍后重试';
+      showErrorMessage(errorMessage);
     }
     return Promise.reject(error);
   },

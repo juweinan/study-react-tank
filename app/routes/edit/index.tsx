@@ -15,7 +15,7 @@ import type {
   TrainConfigInfoDto,
   TrainModalPropDto,
 } from '@/api/types';
-import { useInitStepList, useLoadFormOption } from './hook';
+import { formatStepList, useLoadFormOption } from './hook';
 import { getTableColumns } from './table.columns';
 import { TrainTableModal } from './modal';
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
@@ -23,6 +23,7 @@ import { TankForm } from './form';
 import { TankDetail } from './detail';
 
 const pageTypeWithTitle = {
+  create: '新增',
   detail: '详情',
   edit: '编辑',
   reapply: '重新申请',
@@ -140,11 +141,12 @@ export default function EditPage() {
             <Col span={24}>
               <Form.Item<TankWorkDto> label={null} name='workStepList'>
                 <Table
+                  rowKey={(record, index) => record.stepId ?? record._id ?? index ?? 0}
                   bordered
                   tableLayout='auto'
                   scroll={{ x: 'max-content', y: '600px' }}
                   pagination={false}
-                  dataSource={extraFormData.workStepList!}
+                  dataSource={extraFormData.workStepList ?? []}
                   columns={tableColumns}
                 />
               </Form.Item>
@@ -186,15 +188,14 @@ export default function EditPage() {
         stepItem.workTrainList = [];
         // 因为再次预约时要清除部分字段，所以这些字段是可编辑的
         stepItem.isEditable = true;
-        result.data.cbsWorkTrainList = [];
-        detailData = result.data;
       });
+      result.data.cbsWorkTrainList = [];
+      detailData = result.data;
     } else {
       const result = await getTankDetail(id);
       detailData = result.data;
     }
     setExtraFormData(detailData);
-    console.log(detailData);
     const initFormData: Partial<Record<keyof TankWorkDto, unknown>> = {};
     FORM_FIELD_NAMES.forEach((field) => {
       initFormData[field] = detailData[field];
@@ -230,7 +231,7 @@ export default function EditPage() {
    */
   const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
     const result = await getFlowItemConfigList({ tankFlowId });
-    const workStepList = useInitStepList(result.data, tankPhaseTypeOptions);
+    const workStepList = formatStepList(result.data, tankPhaseTypeOptions);
     setExtraFormData((draft) => {
       draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
       draft.workStepList = workStepList;
@@ -268,24 +269,29 @@ export default function EditPage() {
    * @param isSubmit
    */
   const onSubmit = async (isSubmit = false) => {
-    await formRef.current?.validateFields();
-    setLoading(true);
-    const formValues = formRef.current?.getFieldsValue(true);
-    const payload = {
-      ...extraFormData,
-      ...formValues,
-      workStepList: extraFormData.workStepList?.map((item, sort) => ({
-        ...item,
-        sort,
-      })),
-      preStartTime: dayjs(formValues.preStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-      preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
-    };
-    const requestApi = isSubmit ? submitTankProject : createTankProject;
-    await requestApi(payload);
-    message.success('操作成功');
-    setLoading(false);
-    navigate(-1);
+    try {
+      await formRef.current?.validateFields();
+      setLoading(true);
+      const formValues = formRef.current?.getFieldsValue(true);
+      const payload = {
+        ...extraFormData,
+        ...formValues,
+        workStepList: extraFormData.workStepList?.map((item, sort) => ({
+          ...item,
+          sort,
+        })),
+        preStartTime: dayjs(formValues.preStartTime).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
+        preEndTime: dayjs(formValues.preEndTime).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+      };
+      const requestApi = isSubmit ? submitTankProject : createTankProject;
+      await requestApi(payload);
+      message.success('操作成功');
+      navigate(-1);
+    } catch {
+      // 表单校验错误由 Form 展示，请求错误已由请求层统一提示
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

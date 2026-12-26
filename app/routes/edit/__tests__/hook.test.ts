@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DictDto, TankWorkStepDto, TrainConfigInfoDto } from '@/api/types';
-import { formatterWorkStepList, useInitStepList } from '../hook';
+import { formatterWorkStepList, formatStepList } from '../hook';
 
 function createTrainConfig(id: string, ticketType: string | null, name = `培训-${id}`): TrainConfigInfoDto {
   return {
@@ -111,13 +111,13 @@ describe('formatterWorkStepList', () => {
   });
 });
 
-describe('useInitStepList', () => {
+describe('formatStepList', () => {
   it('空数组返回空数组', () => {
-    expect(useInitStepList([], phaseOptions)).toEqual([]);
+    expect(formatStepList([], phaseOptions)).toEqual([]);
   });
 
   it('按 sort 升序排序', () => {
-    const result = useInitStepList(
+    const result = formatStepList(
       [
         createStep({ id: 'a', stepName: '步骤A', sort: 3 }),
         createStep({ id: 'b', stepName: '步骤B', sort: 1 }),
@@ -130,7 +130,7 @@ describe('useInitStepList', () => {
   });
 
   it('sort 相同时按 phaseType 在选项中的顺序排序，未命中的排在最后', () => {
-    const result = useInitStepList(
+    const result = formatStepList(
       [
         createStep({ id: 'a', phaseType: 'UNKNOWN', phaseTypeName: '未知', sort: 1 }),
         createStep({ id: 'b', phaseType: 'P2', phaseTypeName: '阶段2', sort: 1 }),
@@ -143,7 +143,7 @@ describe('useInitStepList', () => {
   });
 
   it('sort 与 phaseType 都相同时保持原始顺序', () => {
-    const result = useInitStepList(
+    const result = formatStepList(
       [
         createStep({ id: 'a', stepName: '第一条', sort: 1 }),
         createStep({ id: 'b', stepName: '第二条', sort: 1 }),

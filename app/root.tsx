@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 
 import type { Route } from './+types/root';
@@ -7,6 +8,7 @@ import { extractStyle, StyleProvider } from '@ant-design/cssinjs';
 import { ssrCache } from '@/antd-ssr';
 import zhCN from 'antd/locale/zh_CN';
 import dayjs from 'dayjs';
+import { setMessageApi } from '@/utils/message';
 
 dayjs.locale('zh-cn');
 
@@ -43,7 +45,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </head>
         <body>
           <ConfigProvider locale={zhCN}>
-            <AntdApp>{children}</AntdApp>
+            <AntdApp>
+              <AntdMessageBridge />
+              {children}
+            </AntdApp>
           </ConfigProvider>
           <ScrollRestoration />
           <Scripts />
@@ -55,6 +60,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return <Outlet />;
+}
+
+/** 将 AntdApp 上下文中的 message 实例注入到非 React 环境（如请求拦截器） */
+function AntdMessageBridge() {
+  const { message } = AntdApp.useApp();
+
+  useEffect(() => {
+    setMessageApi(message);
+  }, [message]);
+
+  return null;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
