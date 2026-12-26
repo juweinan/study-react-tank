@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { TankWorkStepGroupDto } from '@/api/types';
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
-import { getTableColumns } from '../table.columns';
-import type { TableColumnsActions } from '../table.columns';
+import { getTableColumns } from '../components/TankWorkStepTable/table.columns';
+import type { TableColumnsActions } from '../components/TankWorkStepTable/table.columns';
 
 type CellSpan = { rowSpan?: number; colSpan?: number };
 

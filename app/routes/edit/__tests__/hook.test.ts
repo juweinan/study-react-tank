@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DictDto, TankWorkStepDto, TrainConfigInfoDto } from '@/api/types';
-import { formatterWorkStepList, formatStepList } from '../hook';
+import { formatterWorkStepList, formatStepList } from '../model';
 
 function createTrainConfig(id: string, ticketType: string | null, name = `培训-${id}`): TrainConfigInfoDto {
   return {

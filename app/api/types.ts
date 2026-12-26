@@ -472,3 +472,9 @@ export interface TrainModalPropDto {
   trainType?: TRAIN_TYPE_ENUM;
   index?: number;
 }
+
+export interface PageDataDto {
+  current: number;
+  pageSize: number;
+  total: number;
+}

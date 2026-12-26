@@ -1,17 +1,57 @@
-import { Row, Col, Form, Input, Select, TreeSelect, DatePicker } from 'antd';
+import dayjs from 'dayjs';
+import { Row, Col, Form, Input, Select, TreeSelect, DatePicker, type FormInstance } from 'antd';
 import type { DeptTreeDto, DictDto, TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
+import type { Updater } from 'use-immer';
+import { getFlowItemConfigList } from '~/api';
+import { formatStepList } from '../model';
 
 interface Props {
-  deptTree: DeptTreeDto[];
-  tankNameList: TankListDto[];
-  tankTypeList: DictDto[];
-  tankWorkList: TankWorkTypeDto[];
-  workUnitDeptTree: DeptTreeDto[];
-  onTankNameChange: (option?: TankListDto | TankListDto[]) => void;
-  onTankWorkTypeChange: (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => void;
+  formOptions: {
+    deptTree: DeptTreeDto[];
+    tankNameList: TankListDto[];
+    tankTypeList: DictDto[];
+    tankWorkList: TankWorkTypeDto[];
+    tankPhaseTypeOptions: DictDto[];
+    workUnitDeptTree: DeptTreeDto[];
+  };
+  formRef: React.RefObject<FormInstance<any> | null>;
+  setExtraFormData: Updater<Partial<TankWorkDto>>;
 }
 
-export function TankForm({ deptTree, tankNameList, tankTypeList, tankWorkList, workUnitDeptTree, ...actions }: Props) {
+export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
+  /**
+   * 储罐名称 Change
+   * @param _
+   * @param option
+   */
+  const onTankNameChange = (option?: TankListDto | TankListDto[]) => {
+    const { medium, tankType, code, name, tankTypeName } = option as TankListDto;
+    setExtraFormData((draft) => {
+      draft.tankName = `${code}${name}`;
+      draft.tankTypeName = tankTypeName;
+    });
+    formRef.current?.setFieldsValue({
+      workName: `${dayjs().format('yyyy年MM月')}${code}${name}清罐作业`,
+      tankMedium: medium,
+      tankType,
+    });
+  };
+
+  /**
+   * 储罐作业方式 Change
+   * @param tankFlowId
+   * @param option
+   */
+  const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
+    const result = await getFlowItemConfigList({ tankFlowId });
+    const workStepList = formatStepList(result.data, formOptions.tankPhaseTypeOptions);
+    setExtraFormData((draft) => {
+      draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
+      draft.workStepList = workStepList;
+      draft.cbsWorkTrainList = [];
+    });
+  };
+
   return (
     <Row gutter={7}>
       <Col span={12}>
@@ -20,7 +60,7 @@ export function TankForm({ deptTree, tankNameList, tankTypeList, tankWorkList, w
           name='applyUnit'
           rules={[{ required: true, message: '请选择申请单位' }]}
         >
-          <TreeSelect allowClear disabled treeData={deptTree} placeholder='请选择申请单位' />
+          <TreeSelect allowClear disabled treeData={formOptions.deptTree} placeholder='请选择申请单位' />
         </Form.Item>
       </Col>
       <Col span={12}>
@@ -36,9 +76,9 @@ export function TankForm({ deptTree, tankNameList, tankTypeList, tankWorkList, w
         <Form.Item label='储罐名称' name='tankId' rules={[{ required: true, message: '请选择储罐名称' }]}>
           <Select
             allowClear
-            options={tankNameList}
+            options={formOptions.tankNameList}
             placeholder='请选择储罐名称'
-            onChange={(_, option) => actions.onTankNameChange(option)}
+            onChange={(_, option) => onTankNameChange(option)}
           />
         </Form.Item>
       </Col>
@@ -54,22 +94,22 @@ export function TankForm({ deptTree, tankNameList, tankTypeList, tankWorkList, w
       </Col>
       <Col span={12}>
         <Form.Item label='储罐类型' name='tankType' rules={[{ required: true, message: '请选择储罐类型' }]}>
-          <Select allowClear disabled options={tankTypeList} placeholder='请选择储罐类型' />
+          <Select allowClear disabled options={formOptions.tankTypeList} placeholder='请选择储罐类型' />
         </Form.Item>
       </Col>
       <Col span={12}>
         <Form.Item label='储罐作业方式' name='tankFlowId' rules={[{ required: true, message: '请选择储罐作业方式' }]}>
           <Select
             allowClear
-            options={tankWorkList}
+            options={formOptions.tankWorkList}
             placeholder='请选择储罐作业方式'
-            onChange={(value, option) => actions.onTankWorkTypeChange(value, option)}
+            onChange={(value, option) => onTankWorkTypeChange(value, option)}
           />
         </Form.Item>
       </Col>
       <Col span={12}>
         <Form.Item label='施工单位' name='workUnit' rules={[{ required: true, message: '请选择施工单位' }]}>
-          <TreeSelect allowClear multiple treeData={workUnitDeptTree} placeholder='请选择施工单位' />
+          <TreeSelect allowClear multiple treeData={formOptions.workUnitDeptTree} placeholder='请选择施工单位' />
         </Form.Item>
       </Col>
       <Col span={12}>
