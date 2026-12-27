@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
-import { App } from 'antd';
-import type { FormInstance } from 'antd';
+import { App, Form } from 'antd';
 import dayjs from 'dayjs';
 import { useImmer } from 'use-immer';
 
@@ -13,7 +12,7 @@ import { FORM_FIELD_NAMES, getExtraFormData, PAGE_TITLE_WITH_TYPE } from '../mod
 import type { EditPageType, TankExtraFormData, TankFormValues } from '../model';
 
 export function useEditPage() {
-  const formRef = useRef<FormInstance<TankFormValues>>(null);
+  const [form] = Form.useForm<TankFormValues>();
 
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -35,7 +34,7 @@ export function useEditPage() {
 
   useEffect(() => {
     // 初始化 form 表单的值
-    formRef.current?.setFieldsValue({
+    form.setFieldsValue({
       applyUnit: userInfo?.mainDeptId,
       applicantName: userInfo?.sysUser?.name ?? undefined,
     });
@@ -81,7 +80,7 @@ export function useEditPage() {
       // DatePicker 的值必须是 dayjs 对象；空值传 undefined，避免 dayjs(undefined) 变成当前时间
       initFormData.preStartTime = detailData.preStartTime ? dayjs(detailData.preStartTime) : undefined;
       initFormData.preEndTime = detailData.preEndTime ? dayjs(detailData.preEndTime) : undefined;
-      formRef.current?.setFieldsValue(initFormData);
+      form.setFieldsValue(initFormData);
     } catch {
       // 请求错误已由请求层统一提示
     } finally {
@@ -94,8 +93,6 @@ export function useEditPage() {
    * @param isSubmit
    */
   const onSubmit = async (isSubmit = false) => {
-    const form = formRef.current;
-    if (!form) return;
     try {
       setLoading(true);
       await form.validateFields();
@@ -133,7 +130,7 @@ export function useEditPage() {
     detailData,
     extraFormData,
     formOptions,
-    formRef,
+    form,
     setExtraFormData,
     onSubmit,
   };

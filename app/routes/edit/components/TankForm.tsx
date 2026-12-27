@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { useRef } from 'react';
-import { Row, Col, Form, Input, Select, TreeSelect, DatePicker, type FormInstance } from 'antd';
+import { Row, Col, Form, Input, Select, TreeSelect, DatePicker } from 'antd';
 import type { DeptTreeDto, TankListDto, TankWorkTypeDto } from '@/api/types';
 import type { Updater } from 'use-immer';
 import { getFlowItemConfigList } from '~/api';
@@ -10,7 +10,6 @@ import type { TankExtraFormData, TankFormField, TankFormValues } from '../model'
 
 interface Props {
   formOptions: FormOptions & { deptTree: DeptTreeDto[] };
-  formRef: React.RefObject<FormInstance<TankFormValues> | null>;
   setExtraFormData: Updater<TankExtraFormData>;
 }
 
@@ -20,7 +19,10 @@ interface FormFieldConfig {
   control: React.ReactNode;
 }
 
-export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
+export function TankForm({ formOptions, setExtraFormData }: Props) {
+  // TankForm 渲染在 <Form> 内部，直接从上下文取表单实例
+  const form = Form.useFormInstance<TankFormValues>();
+
   /**
    * 储罐名称 Change
    * @param _
@@ -34,7 +36,7 @@ export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
         draft.tankName = undefined;
         draft.tankTypeName = undefined;
       });
-      formRef.current?.setFieldsValue({
+      form.setFieldsValue({
         workName: undefined,
         tankMedium: undefined,
         tankType: undefined,
@@ -46,7 +48,7 @@ export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
       draft.tankName = `${code}${name}`;
       draft.tankTypeName = tankTypeName;
     });
-    formRef.current?.setFieldsValue({
+    form.setFieldsValue({
       workName: `${dayjs().format('YYYY年MM月')}${code}${name}清罐作业`,
       tankMedium: medium,
       tankType,

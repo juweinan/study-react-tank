@@ -14,7 +14,7 @@ export function meta() {
 
 export default function EditPage() {
   const navigate = useNavigate();
-  const { pageType, loading, detailLoading, detailData, extraFormData, formOptions, formRef, setExtraFormData, onSubmit } =
+  const { pageType, loading, detailLoading, detailData, extraFormData, formOptions, form, setExtraFormData, onSubmit } =
     useEditPage();
   // 详情页不依赖选项数据；编辑/新增模式需等选项加载完再交互
   const pageLoading = detailLoading || (pageType !== 'detail' && formOptions.loading);
@@ -27,7 +27,7 @@ export default function EditPage() {
         pageType === 'detail' ? (
           <TankDetail extraFormData={detailData} />
         ) : (
-          <TankForm formOptions={formOptions} formRef={formRef} setExtraFormData={setExtraFormData} />
+          <TankForm formOptions={formOptions} setExtraFormData={setExtraFormData} />
         ),
     },
     {
@@ -69,7 +69,7 @@ export default function EditPage() {
         }
       >
         <Spin spinning={pageLoading}>
-          <Form<TankFormValues> ref={formRef} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
+          <Form<TankFormValues> form={form} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
             <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
           </Form>
         </Spin>
