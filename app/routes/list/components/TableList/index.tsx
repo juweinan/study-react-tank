@@ -1,14 +1,16 @@
-import { useRef, useMemo } from 'react';
+import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Table, Pagination } from 'antd';
-import type { TankWorkDto, PageDataDto } from '@/api/types';
+
 import { getTableColumns } from './table.columns';
+import type { TankWorkDto } from '@/api/types';
+import type { TankListQuery } from '../../model';
 
 interface TableListProps {
   loading: boolean;
   dataSource: TankWorkDto[];
-  pageData: PageDataDto;
-  onPageChange: (page: number, pageSize: number) => void;
+  pageData: Pick<TankListQuery, 'current' | 'pageSize'> & { total: number };
+  onPageChange: (current: number, pageSize: number) => void;
 }
 
 export function TableList(props: TableListProps) {

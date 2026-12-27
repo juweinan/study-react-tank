@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import { useLoadOption } from '~/routes/list/hooks/loadOptionHook';
+import { useLoadDeptTree } from '~/routes/list/hooks/loadDeptTreeHook';
 import { getTankList, getDictListByType, getDeptTree, getTankWorkType, getCheckList } from '@/api';
 
 import type { TankListDto, DictDto, DeptTreeDto, TankWorkTypeDto, ChecklistDto } from '@/api/types';
@@ -11,7 +11,7 @@ import type { TankListDto, DictDto, DeptTreeDto, TankWorkTypeDto, ChecklistDto }
  */
 export function useLoadFormOption() {
   // 申请单位
-  const { deptTree } = useLoadOption();
+  const { deptTree } = useLoadDeptTree();
 
   // 储罐名称
   const [tankNameList, setNameTankList] = useState<TankListDto[]>([]);

@@ -10,7 +10,7 @@ export function meta() {
 }
 
 export default function ListPage() {
-  const { loading, tableData, pageData, onSearch, onReset, onPageChange } = useTankListPage();
+  const { loading, total, query, tableData, onSearch, onReset, onPageChange } = useTankListPage();
 
   return (
     <div className='w-full h-full bg-[#f8f8f8] p-2'>
@@ -29,7 +29,12 @@ export default function ListPage() {
         <SearchForm onSearch={onSearch} onReset={onReset} />
 
         {/* 表格部分 */}
-        <TableList loading={loading} dataSource={tableData} pageData={pageData} onPageChange={onPageChange} />
+        <TableList
+          loading={loading}
+          dataSource={tableData}
+          pageData={{ total, current: query.current, pageSize: query.pageSize }}
+          onPageChange={onPageChange}
+        />
 
         <Logout />
       </Card>

@@ -1,21 +1,20 @@
 import { useRef } from 'react';
-
 import { Row, Col, Form, TreeSelect, DatePicker, Select, Input, Button } from 'antd';
+import type { FormInstance } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 
-import type { TankListPayloadDto } from '@/api/types';
-import type { FormInstance } from 'antd';
-import { useLoadOption } from '../hooks/loadOptionHook';
-import { SEARCH_INIT_FORM_DATA } from '../model';
+import { useLoadDeptTree } from '../hooks/loadDeptTreeHook';
+import { INIT_SEARCH_QUERY_DATA } from '../model';
+import type { TankListSearchValues } from '../model';
 
 interface SearchFormProps {
-  onSearch: (payload: TankListPayloadDto, current?: number, size?: number) => void;
+  onSearch: (values: TankListSearchValues) => void;
   onReset: () => void;
 }
 
 export function SearchForm(actions: SearchFormProps) {
   const searchFormRef = useRef<FormInstance>(null);
-  const { deptTree } = useLoadOption();
+  const { deptTree } = useLoadDeptTree();
 
   const onReset = () => {
     searchFormRef.current?.resetFields();
@@ -23,7 +22,7 @@ export function SearchForm(actions: SearchFormProps) {
   };
 
   return (
-    <Form ref={searchFormRef} initialValues={SEARCH_INIT_FORM_DATA} onFinish={actions.onSearch}>
+    <Form ref={searchFormRef} initialValues={INIT_SEARCH_QUERY_DATA} onFinish={actions.onSearch}>
       <Row gutter={7}>
         <Col span={6}>
           <Form.Item label={null} name='searchDeptId'>
