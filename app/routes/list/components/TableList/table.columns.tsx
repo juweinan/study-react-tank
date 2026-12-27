@@ -9,6 +9,14 @@ export interface TableColumnsActions {
   onReapply: (record: TankWorkDto) => void;
 }
 
+const STATUS_COLOR: Record<string, string> = {
+  [TankStatusEnum.APPROVE]: 'warning',
+  [TankStatusEnum.PASS]: 'success',
+  [TankStatusEnum.REFUSE]: 'error',
+  [TankStatusEnum.CANCEL]: 'processing',
+  [TankStatusEnum.UN_SUBMIT]: 'processing',
+};
+
 export function getTableColumns(actions: TableColumnsActions): TableColumnsType<TankWorkDto> {
   return [
     {
@@ -45,25 +53,8 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
       align: 'center',
       width: 140,
       render: (value: string, record: TankWorkDto) => {
-        let status = 'processing';
-        switch (record.status) {
-          case TankStatusEnum.APPROVE:
-            status = 'warning';
-            break;
-          case TankStatusEnum.PASS:
-            status = 'success';
-            break;
-          case TankStatusEnum.REFUSE:
-            status = 'error';
-            break;
-          case TankStatusEnum.CANCEL:
-          case TankStatusEnum.UN_SUBMIT:
-            status = 'processing';
-            break;
-        }
-
         return (
-          <Tag color={status} variant='solid'>
+          <Tag color={STATUS_COLOR[record.status] ?? 'processing'} variant='solid'>
             {value}
           </Tag>
         );

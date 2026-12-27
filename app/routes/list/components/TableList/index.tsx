@@ -15,21 +15,17 @@ export function TableList(props: TableListProps) {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  const tableColumns = useMemo(
-    () =>
-      getTableColumns({
-        onDetail: (record: TankWorkDto) => {
-          navigate(`/edit?pageType=detail&id=${record.id}`);
-        },
-        onEdit: (record: TankWorkDto) => {
-          navigate(`/edit?pageType=edit&id=${record.id}`);
-        },
-        onReapply: (record: TankWorkDto) => {
-          navigate(`/edit?pageType=reapply&id=${record.id}`);
-        },
-      }),
-    [navigate],
-  );
+  const tableColumns = getTableColumns({
+    onDetail: (record: TankWorkDto) => {
+      navigate(`/edit?pageType=detail&id=${record.id}`);
+    },
+    onEdit: (record: TankWorkDto) => {
+      navigate(`/edit?pageType=edit&id=${record.id}`);
+    },
+    onReapply: (record: TankWorkDto) => {
+      navigate(`/edit?pageType=reapply&id=${record.id}`);
+    },
+  });
 
   const onCreate = () => {
     navigate(`/edit?pageType=create`);

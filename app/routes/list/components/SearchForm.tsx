@@ -8,12 +8,12 @@ import type { FormInstance } from 'antd';
 import { useLoadOption } from '../hooks/loadOptionHook';
 import { SEARCH_INIT_FORM_DATA } from '../model';
 
-interface ActionDto {
+interface SearchFormProps {
   onSearch: (payload: TankListPayloadDto, current?: number, size?: number) => void;
   onReset: () => void;
 }
 
-export function SearchForm(actions: ActionDto) {
+export function SearchForm(actions: SearchFormProps) {
   const searchFormRef = useRef<FormInstance>(null);
   const { deptTree } = useLoadOption();
 
