@@ -129,6 +129,19 @@ describe('formatStepList', () => {
     expect(result.map((item) => item.stepName)).toEqual(['步骤B', '步骤C', '步骤A']);
   });
 
+  it('sort 缺失或无法解析时排到最后，且保持原有顺序', () => {
+    const result = formatStepList(
+      [
+        createStep({ id: 'a', stepName: '无 sort', sort: undefined }),
+        createStep({ id: 'b', stepName: 'sort=2', sort: 2 }),
+        createStep({ id: 'c', stepName: '无 sort2', sort: undefined }),
+      ],
+      phaseOptions,
+    );
+
+    expect(result.map((item) => item.stepName)).toEqual(['sort=2', '无 sort', '无 sort2']);
+  });
+
   it('sort 相同时按 phaseType 在选项中的顺序排序，未命中的排在最后', () => {
     const result = formatStepList(
       [

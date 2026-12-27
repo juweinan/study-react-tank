@@ -1,4 +1,4 @@
-import { Row, Col, Form, Table } from 'antd';
+import { Row, Col, Table } from 'antd';
 import { getTableColumns } from './table.columns';
 import type {
   TankWorkDto,
@@ -100,17 +100,15 @@ export function TankWorkStepTable(props: TableProps) {
     <div>
       <Row gutter={7}>
         <Col span={24}>
-          <Form.Item<TankWorkDto> label={null} name='workStepList'>
-            <Table
-              rowKey={(record, index) => record.stepId ?? record._id ?? index ?? 0}
-              bordered
-              tableLayout='auto'
-              scroll={{ x: 'max-content', y: '600px' }}
-              pagination={false}
-              dataSource={props.extraFormData.workStepList ?? []}
-              columns={tableColumns}
-            />
-          </Form.Item>
+          <Table
+            rowKey={(record, index) => record.stepId ?? record._id ?? index ?? 0}
+            bordered
+            tableLayout='auto'
+            scroll={{ x: 'max-content', y: '600px' }}
+            pagination={false}
+            dataSource={props.extraFormData.workStepList ?? []}
+            columns={tableColumns}
+          />
         </Col>
       </Row>
 

@@ -1,6 +1,8 @@
 import type { TankWorkDto, DictDto, TankWorkStepDto, TankWorkStepGroupDto } from '@/api/types';
 
-export const PAGE_TITLE_WITH_TYPE = {
+export type EditPageType = 'create' | 'detail' | 'edit' | 'reapply';
+
+export const PAGE_TITLE_WITH_TYPE: Record<EditPageType, string> = {
   create: '新增',
   detail: '详情',
   edit: '编辑',
@@ -17,7 +19,6 @@ export const FORM_FIELD_NAMES = [
   'tankType', // 储罐类型
   'tankFlowId', // 储罐作业方式
   'workUnit', // 施工单位
-  'cbsWorkTrainList', // 施工单位附件上传
   'preStartTime', // 项目预计开始时间
   'preEndTime', // 项目预计结束时间
 ] as const satisfies readonly (keyof TankWorkDto)[];
@@ -35,12 +36,16 @@ export function formatStepList(source: TankWorkStepDto[], tankPhaseTypeOptions: 
   const orderMap = new Map(order.map((v, i) => [v, i]));
 
   // 使用带原始索引的稳定排序，确保同一 phase 内保持原有顺序
+  const toSort = (value?: number) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : Number.MAX_SAFE_INTEGER;
+  };
+
   const annotated = stepList.map((item, idx) => ({ item, idx }));
   annotated.sort((a, b) => {
     // 优先按 sort 字段从小到大排序；如果不存在或无法解析为数字，则视为最大值（排到最后）
-    // sort 字段已确认为数字，直接比较
-    const sa = Number(a.item.sort);
-    const sb = Number(b.item.sort);
+    const sa = toSort(a.item.sort);
+    const sb = toSort(b.item.sort);
     if (sa !== sb) return sa - sb;
 
     // sort 相等时再按 phaseType 的自定义顺序排序

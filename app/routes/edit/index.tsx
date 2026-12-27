@@ -1,4 +1,4 @@
-import { Collapse, Form, Button, Space, Card } from 'antd';
+import { Collapse, Form, Button, Space, Card, Spin } from 'antd';
 import { useNavigate } from 'react-router';
 
 import { PAGE_TITLE_WITH_TYPE } from './model';
@@ -13,7 +13,8 @@ export function meta() {
 
 export default function EditPage() {
   const navigate = useNavigate();
-  const { pageType, loading, extraFormData, formOptions, formRef, setExtraFormData, onSubmit } = useEditPage();
+  const { pageType, loading, detailLoading, extraFormData, formOptions, formRef, setExtraFormData, onSubmit } =
+    useEditPage();
 
   const collapseProps = [
     {
@@ -52,10 +53,10 @@ export default function EditPage() {
               <Button onClick={() => navigate(-1)}>返回</Button>
               {pageType !== 'detail' && (
                 <>
-                  <Button type='primary' loading={loading} onClick={() => onSubmit()}>
+                  <Button type='primary' loading={loading} disabled={detailLoading} onClick={() => onSubmit()}>
                     保存预约
                   </Button>
-                  <Button type='primary' loading={loading} onClick={() => onSubmit(true)}>
+                  <Button type='primary' loading={loading} disabled={detailLoading} onClick={() => onSubmit(true)}>
                     提交预约
                   </Button>
                 </>
@@ -64,9 +65,11 @@ export default function EditPage() {
           </div>
         }
       >
-        <Form ref={formRef} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
-          <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
-        </Form>
+        <Spin spinning={detailLoading}>
+          <Form ref={formRef} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
+            <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
+          </Form>
+        </Spin>
       </Card>
     </div>
   );

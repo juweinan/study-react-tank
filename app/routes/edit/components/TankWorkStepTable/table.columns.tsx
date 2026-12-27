@@ -80,7 +80,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
           value
         ) : (
           <Input
-            value={value}
+            value={value ?? ''}
             onChange={(e) => actions.onTableRowChange(index, [{ field: 'stepName', value: e.target.value }])}
           />
         ),
@@ -100,7 +100,12 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
         return actions.isReadonly ? (
           displayValue
         ) : (
-          <Input value={displayValue} onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.ALARM_EDU)} />
+          <Input
+            value={displayValue}
+            readOnly
+            placeholder='请选择特殊作业类型'
+            onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.ALARM_EDU)}
+          />
         );
       },
     },
@@ -155,6 +160,7 @@ export function getTableColumns(actions: TableColumnsActions): TableColumnsType<
         ) : (
           <Input
             value={displayValue}
+            readOnly
             placeholder='请选择承包商培训学习'
             onClick={() => actions.onTrainModalShow(index, TRAIN_TYPE_ENUM.CBS_TRAIN)}
           />

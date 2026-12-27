@@ -4,6 +4,7 @@ import type { DeptTreeDto, DictDto, TankListDto, TankWorkDto, TankWorkTypeDto } 
 import type { Updater } from 'use-immer';
 import { getFlowItemConfigList } from '~/api';
 import { formatStepList } from '../model';
+import { useRef } from 'react';
 
 interface Props {
   formOptions: {
@@ -25,13 +26,27 @@ export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
    * @param option
    */
   const onTankNameChange = (option?: TankListDto | TankListDto[]) => {
-    const { medium, tankType, code, name, tankTypeName } = option as TankListDto;
+    if (Array.isArray(option)) return;
+    if (!option) {
+      // 清空储罐时，一并清空由储罐带出的关联字段
+      setExtraFormData((draft) => {
+        draft.tankName = undefined;
+        draft.tankTypeName = undefined;
+      });
+      formRef.current?.setFieldsValue({
+        workName: undefined,
+        tankMedium: undefined,
+        tankType: undefined,
+      });
+      return;
+    }
+    const { medium, tankType, code, name, tankTypeName } = option;
     setExtraFormData((draft) => {
       draft.tankName = `${code}${name}`;
       draft.tankTypeName = tankTypeName;
     });
     formRef.current?.setFieldsValue({
-      workName: `${dayjs().format('yyyy年MM月')}${code}${name}清罐作业`,
+      workName: `${dayjs().format('YYYY年MM月')}${code}${name}清罐作业`,
       tankMedium: medium,
       tankType,
     });
@@ -42,14 +57,29 @@ export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
    * @param tankFlowId
    * @param option
    */
-  const onTankWorkTypeChange = async (tankFlowId: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
-    const result = await getFlowItemConfigList({ tankFlowId });
-    const workStepList = formatStepList(result.data, formOptions.tankPhaseTypeOptions);
-    setExtraFormData((draft) => {
-      draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
-      draft.workStepList = workStepList;
-      draft.cbsWorkTrainList = [];
-    });
+  const requestId = useRef(1);
+  const onTankWorkTypeChange = async (tankFlowId?: string, option?: TankWorkTypeDto | TankWorkTypeDto[]) => {
+    // 清空作业方式：不发请求，同时清掉依赖流程的数据，并让在途请求失效
+    if (!tankFlowId) {
+      requestId.current++;
+      setExtraFormData((draft) => {
+        draft.tankWorkType = undefined;
+        draft.workStepList = [];
+        draft.cbsWorkTrainList = [];
+      });
+      return;
+    }
+    const requestInnerId = ++requestId.current;
+    try {
+      const result = await getFlowItemConfigList({ tankFlowId });
+      if (requestInnerId !== requestId.current) return;
+      const workStepList = formatStepList(result.data, formOptions.tankPhaseTypeOptions);
+      setExtraFormData((draft) => {
+        draft.tankWorkType = (option as TankWorkTypeDto)?.tankWorkType;
+        draft.workStepList = workStepList;
+        draft.cbsWorkTrainList = [];
+      });
+    } catch {}
   };
 
   return (
