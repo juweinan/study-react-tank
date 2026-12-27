@@ -9,6 +9,7 @@ export default [
   layout('routes/auth-guard.tsx', [
     // 列表页
     route('list', 'routes/list/index.tsx'),
+    route('list-url', 'routes/list-url/index.tsx'),
     // 编辑 / 详情页（共用同一个页面）
     route('edit', 'routes/edit/index.tsx'),
   ]),

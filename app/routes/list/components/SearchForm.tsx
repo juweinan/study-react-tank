@@ -37,7 +37,6 @@ export function SearchForm(actions: SearchFormProps) {
         <Col span={6}>
           <Form.Item label={null} name='isAll'>
             <Select
-              allowClear
               options={[
                 { label: '我的项目申请', value: 'N' },
                 { label: '全部项目申请', value: 'Y' },
