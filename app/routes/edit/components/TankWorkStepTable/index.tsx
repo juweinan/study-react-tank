@@ -1,36 +1,29 @@
+import { useRef, useState } from 'react';
 import { Row, Col, Table } from 'antd';
 import { getTableColumns } from './table.columns';
-import type {
-  TankWorkDto,
-  TankWorkStepGroupDto,
-  TrainModalPropDto,
-  ChecklistDto,
-  TrainConfigInfoDto,
-} from '@/api/types';
+import type { TrainModalPropDto, ChecklistDto, TrainConfigInfoDto } from '@/api/types';
 import type { Updater } from 'use-immer';
 import { TRAIN_TYPE_ENUM } from '~/api/enum';
 import { TrainTableModal } from '../TrainTableModal';
-import { useState } from 'react';
+import type { TankExtraFormData } from '../../model';
 
 interface TableProps {
   isReadonly: boolean;
   checkList: ChecklistDto[];
-  extraFormData: Partial<TankWorkDto>;
-  setExtraFormData: Updater<Partial<TankWorkDto>>;
+  extraFormData: TankExtraFormData;
+  setExtraFormData: Updater<TankExtraFormData>;
 }
 export function TankWorkStepTable(props: TableProps) {
-  const [trainModalShow, setTrainModalShow] = useState(false);
-  const [trainModalExtra, setTrainModalExtra] = useState<TrainModalPropDto>({
-    rowIds: [],
-    trainType: undefined,
-    index: -1,
-  });
+  // 弹窗状态：null 表示关闭，对象承载本次弹窗需要的上下文
+  const [modal, setModal] = useState<TrainModalPropDto | null>(null);
+  // 手动新增行的自增 _id
+  const nextRowId = useRef(1);
 
   // 作业流程表格列配置
   const tableColumns = getTableColumns({
     isReadonly: props.isReadonly,
     checkList: props.checkList,
-    cbsWorkTrainList: props.extraFormData.cbsWorkTrainList!,
+    cbsWorkTrainList: props.extraFormData.cbsWorkTrainList ?? [],
     workStepList: props.extraFormData.workStepList ?? [],
     onTableRowChange(index, dataList) {
       props.setExtraFormData((draft) => {
@@ -44,11 +37,10 @@ export function TankWorkStepTable(props: TableProps) {
     onTrainModalShow(index, trainType) {
       const { workStepList, cbsWorkTrainList } = props.extraFormData;
       const rowIds =
-        trainType === TRAIN_TYPE_ENUM.ALARM_EDU
-          ? (workStepList as TankWorkStepGroupDto[])[index]?.workTrainList?.map((item) => item.trainConfigId)
-          : cbsWorkTrainList?.map((item) => item.trainConfigId);
-      setTrainModalShow(true);
-      setTrainModalExtra({ rowIds, trainType, index });
+        (trainType === TRAIN_TYPE_ENUM.ALARM_EDU
+          ? workStepList?.[index]?.workTrainList?.map((item) => item.trainConfigId)
+          : cbsWorkTrainList?.map((item) => item.trainConfigId)) ?? [];
+      setModal({ rowIds, trainType, index });
     },
     onAddStep(index) {
       props.setExtraFormData((draft) => {
@@ -56,7 +48,7 @@ export function TankWorkStepTable(props: TableProps) {
         if (!list) return;
         const { phaseType, phaseTypeName } = list[index];
         list.splice(index + 1, 0, {
-          _id: Date.now(), // 添加 _id 主要用于批量删除时匹配到 index
+          _id: nextRowId.current++, // 添加 _id 主要用于批量删除时匹配到 index
           phaseType,
           phaseTypeName,
           ticketTypes: [],
@@ -76,7 +68,8 @@ export function TankWorkStepTable(props: TableProps) {
    * @param selectedRows
    */
   const onModalOk = (selectedRows: TrainConfigInfoDto[]) => {
-    const { trainType, index } = trainModalExtra;
+    if (!modal) return;
+    const { trainType, index } = modal;
     // 与 formatterWorkStepList 中 workTrainList 的结构保持一致
     const workTrainList = selectedRows.map((item) => ({
       ...item,
@@ -93,7 +86,7 @@ export function TankWorkStepTable(props: TableProps) {
         draft.cbsWorkTrainList = workTrainList;
       }
     });
-    setTrainModalShow(false);
+    setModal(null);
   };
 
   return (
@@ -113,9 +106,9 @@ export function TankWorkStepTable(props: TableProps) {
       </Row>
 
       <TrainTableModal
-        show={trainModalShow}
-        extra={trainModalExtra}
-        onModalCancel={() => setTrainModalShow(false)}
+        show={modal !== null}
+        extra={modal ?? {}}
+        onModalCancel={() => setModal(null)}
         onModalOk={onModalOk}
       />
     </div>

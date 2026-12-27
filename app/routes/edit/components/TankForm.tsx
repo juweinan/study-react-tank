@@ -1,22 +1,23 @@
 import dayjs from 'dayjs';
+import { useRef } from 'react';
 import { Row, Col, Form, Input, Select, TreeSelect, DatePicker, type FormInstance } from 'antd';
-import type { DeptTreeDto, DictDto, TankListDto, TankWorkDto, TankWorkTypeDto } from '@/api/types';
+import type { DeptTreeDto, TankListDto, TankWorkTypeDto } from '@/api/types';
 import type { Updater } from 'use-immer';
 import { getFlowItemConfigList } from '~/api';
-import { formatStepList } from '../model';
-import { useRef } from 'react';
+import type { FormOptions } from '../hooks/loadOptionHook';
+import { FORM_FIELD_NAMES, formatStepList } from '../model';
+import type { TankExtraFormData, TankFormField, TankFormValues } from '../model';
 
 interface Props {
-  formOptions: {
-    deptTree: DeptTreeDto[];
-    tankNameList: TankListDto[];
-    tankTypeList: DictDto[];
-    tankWorkList: TankWorkTypeDto[];
-    tankPhaseTypeOptions: DictDto[];
-    workUnitDeptTree: DeptTreeDto[];
-  };
-  formRef: React.RefObject<FormInstance<any> | null>;
-  setExtraFormData: Updater<Partial<TankWorkDto>>;
+  formOptions: FormOptions & { deptTree: DeptTreeDto[] };
+  formRef: React.RefObject<FormInstance<TankFormValues> | null>;
+  setExtraFormData: Updater<TankExtraFormData>;
+}
+
+interface FormFieldConfig {
+  label: string;
+  rules: { required: boolean; message: string }[];
+  control: React.ReactNode;
 }
 
 export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
@@ -82,84 +83,90 @@ export function TankForm({ formOptions, formRef, setExtraFormData }: Props) {
     } catch {}
   };
 
+  /**
+   * 表单字段配置：key 必须与 FORM_FIELD_NAMES 完全一致（少写/多写会在编译期报错）
+   */
+  const formFields: Record<TankFormField, FormFieldConfig> = {
+    applyUnit: {
+      label: '申请单位',
+      rules: [{ required: true, message: '请选择申请单位' }],
+      control: <TreeSelect allowClear disabled treeData={formOptions.deptTree} placeholder='请选择申请单位' />,
+    },
+    applicantName: {
+      label: '申请人',
+      rules: [{ required: true, message: '请选择申请人' }],
+      control: <Input allowClear disabled placeholder='请填写申请人' />,
+    },
+    tankId: {
+      label: '储罐名称',
+      rules: [{ required: true, message: '请选择储罐名称' }],
+      control: (
+        <Select
+          allowClear
+          options={formOptions.tankNameList}
+          placeholder='请选择储罐名称'
+          onChange={(_, option) => onTankNameChange(option as TankListDto | TankListDto[] | undefined)}
+        />
+      ),
+    },
+    workName: {
+      label: '项目名称',
+      rules: [{ required: true, message: '请输入项目名称' }],
+      control: <Input allowClear placeholder='请输入项目名称' />,
+    },
+    tankMedium: {
+      label: '介质',
+      rules: [{ required: true, message: '请输入介质' }],
+      control: <Input allowClear disabled placeholder='请输入介质' />,
+    },
+    tankType: {
+      label: '储罐类型',
+      rules: [{ required: true, message: '请选择储罐类型' }],
+      control: <Select allowClear disabled options={formOptions.tankTypeList} placeholder='请选择储罐类型' />,
+    },
+    tankFlowId: {
+      label: '储罐作业方式',
+      rules: [{ required: true, message: '请选择储罐作业方式' }],
+      control: (
+        <Select
+          allowClear
+          options={formOptions.tankWorkList}
+          placeholder='请选择储罐作业方式'
+          onChange={(value, option) => onTankWorkTypeChange(value, option as TankWorkTypeDto | TankWorkTypeDto[] | undefined)}
+        />
+      ),
+    },
+    workUnit: {
+      label: '施工单位',
+      rules: [{ required: true, message: '请选择施工单位' }],
+      control: (
+        <TreeSelect allowClear multiple treeData={formOptions.workUnitDeptTree} placeholder='请选择施工单位' />
+      ),
+    },
+    preStartTime: {
+      label: '项目预计开始时间',
+      rules: [{ required: true, message: '请选择项目预计开始时间' }],
+      control: <DatePicker className='w-full' allowClear placeholder='请选择项目预计开始时间' />,
+    },
+    preEndTime: {
+      label: '项目预计结束时间',
+      rules: [{ required: true, message: '请选择项目预计结束时间' }],
+      control: <DatePicker className='w-full' allowClear placeholder='请选择项目预计结束时间' />,
+    },
+  };
+
   return (
     <Row gutter={7}>
-      <Col span={12}>
-        <Form.Item<TankWorkDto>
-          label='申请单位'
-          name='applyUnit'
-          rules={[{ required: true, message: '请选择申请单位' }]}
-        >
-          <TreeSelect allowClear disabled treeData={formOptions.deptTree} placeholder='请选择申请单位' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item<TankWorkDto>
-          label='申请人'
-          name='applicantName'
-          rules={[{ required: true, message: '请选择申请人' }]}
-        >
-          <Input allowClear disabled placeholder='请填写申请人' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='储罐名称' name='tankId' rules={[{ required: true, message: '请选择储罐名称' }]}>
-          <Select
-            allowClear
-            options={formOptions.tankNameList}
-            placeholder='请选择储罐名称'
-            onChange={(_, option) => onTankNameChange(option)}
-          />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='项目名称' name='workName' rules={[{ required: true, message: '请输入项目名称' }]}>
-          <Input allowClear placeholder='请输入项目名称' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='介质' name='tankMedium' rules={[{ required: true, message: '请输入介质' }]}>
-          <Input allowClear disabled placeholder='请输入介质' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='储罐类型' name='tankType' rules={[{ required: true, message: '请选择储罐类型' }]}>
-          <Select allowClear disabled options={formOptions.tankTypeList} placeholder='请选择储罐类型' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='储罐作业方式' name='tankFlowId' rules={[{ required: true, message: '请选择储罐作业方式' }]}>
-          <Select
-            allowClear
-            options={formOptions.tankWorkList}
-            placeholder='请选择储罐作业方式'
-            onChange={(value, option) => onTankWorkTypeChange(value, option)}
-          />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item label='施工单位' name='workUnit' rules={[{ required: true, message: '请选择施工单位' }]}>
-          <TreeSelect allowClear multiple treeData={formOptions.workUnitDeptTree} placeholder='请选择施工单位' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item
-          label='项目预计开始时间'
-          name='preStartTime'
-          rules={[{ required: true, message: '请选择项目预计开始时间' }]}
-        >
-          <DatePicker className='w-full' allowClear placeholder='请选择项目预计开始时间' />
-        </Form.Item>
-      </Col>
-      <Col span={12}>
-        <Form.Item
-          label='项目预计结束时间'
-          name='preEndTime'
-          rules={[{ required: true, message: '请选择项目预计结束时间' }]}
-        >
-          <DatePicker className='w-full' allowClear placeholder='请选择项目预计结束时间' />
-        </Form.Item>
-      </Col>
+      {FORM_FIELD_NAMES.map((name) => {
+        const { label, rules, control } = formFields[name];
+        return (
+          <Col span={12} key={name}>
+            <Form.Item label={label} name={name} rules={rules}>
+              {control}
+            </Form.Item>
+          </Col>
+        );
+      })}
     </Row>
   );
 }

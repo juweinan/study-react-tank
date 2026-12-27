@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { useImmer } from 'use-immer';
+import { useState, useEffect, useRef } from 'react';
 import { App, Modal, Table, Input, Select, Button, Row, Col, Space } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { getDictListByType, getTrainConfigList } from '~/api';
@@ -55,33 +54,40 @@ const tableColumns: TableColumnsType<TrainConfigInfoDto> = [
 
 export function TrainTableModal(props: Props) {
   const { message } = App.useApp();
-  const [searchPayload, setSearchPayload] = useImmer<TrainConfigListPayload>({});
+  const [searchPayload, setSearchPayload] = useState<TrainConfigListPayload>({});
   const [workTypeOption, setWorkTypeOption] = useState<DictDto[]>([]);
   const [tableData, setTableData] = useState<TrainConfigInfoDto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const requestIdRef = useRef(0);
   // 表格当前选中的行 key（对应 record.id）
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  // 表格当前选中的行数据
-  const [selectedRows, setSelectedRows] = useState<TrainConfigInfoDto[]>([]);
+  // 已选行数据映射：跨搜索保留选中时，不在当前表格数据里的行也能取到完整数据
+  const selectedRowMapRef = useRef(new Map<React.Key, TrainConfigInfoDto>());
 
   const onSearchFormItemChange = <K extends keyof TrainConfigListPayload>(
     value: TrainConfigListPayload[K],
     fieldName: K,
   ) => {
-    setSearchPayload((draft) => {
-      draft[fieldName] = value;
-    });
+    setSearchPayload((prev) => ({ ...prev, [fieldName]: value }));
   };
 
   const rowSelection: TableProps<TrainConfigInfoDto>['rowSelection'] = {
     selectedRowKeys,
-    onChange: (selectedRowKeys: React.Key[], selectedRows: TrainConfigInfoDto[]) => {
-      setSelectedRowKeys(selectedRowKeys);
-      setSelectedRows(selectedRows);
+    preserveSelectedRowKeys: true,
+    onChange: (keys, rows) => {
+      const keySet = new Set(keys);
+      // 被取消勾选的行（包括之前搜索条件选中的行）从映射中移除
+      selectedRowMapRef.current.forEach((_, key) => {
+        if (!keySet.has(key)) selectedRowMapRef.current.delete(key);
+      });
+      // 当前表格数据里被勾选的行更新到映射
+      rows.forEach((row) => selectedRowMapRef.current.set(row.id, row));
+      setSelectedRowKeys(keys);
     },
   };
 
   const onSearch = () => {
-    getTableData();
+    void getTableData();
   };
 
   const onResetSearch = async () => {
@@ -94,6 +100,9 @@ export function TrainTableModal(props: Props) {
   };
 
   const onModalOk = () => {
+    const selectedRows = selectedRowKeys
+      .map((key) => selectedRowMapRef.current.get(key))
+      .filter((row): row is TrainConfigInfoDto => Boolean(row));
     if (selectedRows.length === 0) {
       message.warning('请至少选择一条');
       return;
@@ -102,37 +111,56 @@ export function TrainTableModal(props: Props) {
   };
 
   const getWorkTypeOption = async () => {
-    const result = await getDictListByType('tank_ticket_type');
-    setWorkTypeOption(result.data);
+    try {
+      const result = await getDictListByType('tank_ticket_type');
+      setWorkTypeOption(result.data);
+    } catch {
+      // 请求错误已由请求层统一提示
+    }
   };
 
   const getTableData = async (payload: TrainConfigListPayload = searchPayload) => {
-    const result = await getTrainConfigList({ ...payload, trainType: props.extra.trainType });
-    setTableData(result.data);
-    return result.data;
-  };
-
-  /**
-   * 初始化弹窗表格状态：按 trainType 拉取数据，并根据带入的 ids 选中匹配的行
-   */
-  const initTableState = async () => {
-    const ids = props.extra.rowIds ?? [];
-    const data = await onResetSearch();
-    // 只选中当前表格数据中存在的行
-    const matchedRows = data.filter((item) => ids.includes(item.id));
-    setSelectedRowKeys(matchedRows.map((item) => item.id));
-    setSelectedRows(matchedRows);
+    const requestId = ++requestIdRef.current;
+    setLoading(true);
+    try {
+      const result = await getTrainConfigList({ ...payload, trainType: props.extra.trainType });
+      if (requestId !== requestIdRef.current) return undefined;
+      setTableData(result.data);
+      return result.data;
+    } catch {
+      // 请求错误已由请求层统一提示
+      return undefined;
+    } finally {
+      if (requestId === requestIdRef.current) setLoading(false);
+    }
   };
 
   useEffect(() => {
     getWorkTypeOption();
   }, []);
 
+  /**
+   * 初始化弹窗表格状态：按 trainType 拉取数据，并根据带入的 ids 选中匹配的行
+   */
   useEffect(() => {
-    if (props.show) {
-      initTableState();
-    }
-  }, [props.show]);
+    if (!props.show) return;
+    let canceled = false;
+
+    const init = async () => {
+      const ids = props.extra.rowIds ?? [];
+      const data = await onResetSearch();
+      if (canceled || !data) return;
+      // 只选中当前表格数据中存在的行
+      const matchedRows = data.filter((item) => ids.includes(item.id));
+      selectedRowMapRef.current = new Map(matchedRows.map((item) => [item.id, item]));
+      setSelectedRowKeys(matchedRows.map((item) => item.id));
+    };
+
+    init();
+    return () => {
+      canceled = true;
+    };
+  }, [props.show, props.extra.trainType, props.extra.rowIds]);
 
   return (
     <Modal
@@ -181,6 +209,7 @@ export function TrainTableModal(props: Props) {
         tableLayout='auto'
         scroll={{ x: 'max-content', y: '55vh' }}
         pagination={false}
+        loading={loading}
         dataSource={tableData}
         columns={tableColumns}
       />

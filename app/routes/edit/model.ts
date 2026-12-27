@@ -1,3 +1,4 @@
+import type { Dayjs } from 'dayjs';
 import type { TankWorkDto, DictDto, TankWorkStepDto, TankWorkStepGroupDto } from '@/api/types';
 
 export type EditPageType = 'create' | 'detail' | 'edit' | 'reapply';
@@ -22,6 +23,26 @@ export const FORM_FIELD_NAMES = [
   'preStartTime', // 项目预计开始时间
   'preEndTime', // 项目预计结束时间
 ] as const satisfies readonly (keyof TankWorkDto)[];
+
+export type TankFormField = (typeof FORM_FIELD_NAMES)[number];
+
+/** 表单字段的值（时间字段在表单中是 Dayjs） */
+export type TankFormValues = Omit<Pick<TankWorkDto, TankFormField>, 'preStartTime' | 'preEndTime'> & {
+  preStartTime?: Dayjs;
+  preEndTime?: Dayjs;
+};
+
+/** 非表单字段（步骤、培训、附件等） */
+export type TankExtraFormData = Partial<Omit<TankWorkDto, TankFormField>>;
+
+/** 从完整详情数据中剔除表单字段，得到 extraFormData 部分 */
+export function getExtraFormData(data: Partial<TankWorkDto>): TankExtraFormData {
+  const extra: Record<string, unknown> = { ...data };
+  FORM_FIELD_NAMES.forEach((field) => {
+    delete extra[field];
+  });
+  return extra as TankExtraFormData;
+}
 
 /**
  * 初始化流程步骤数据

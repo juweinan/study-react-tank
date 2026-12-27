@@ -68,7 +68,7 @@ export function TankDetail({ extraFormData }: Props) {
       key: 'otherFilesName',
       label: '施工单位附件上传',
       span: 2,
-      children: otherFilesName?.length ? otherFilesName?.map((item) => item.original)?.join('、') : '-',
+      children: otherFilesName?.length ? otherFilesName.map((item) => item.original).join('、') : '-',
     },
     {
       key: 'preStartTime',

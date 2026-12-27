@@ -3,7 +3,7 @@ import { Row, Col, Form, TreeSelect, DatePicker, Select, Input, Button } from 'a
 import type { FormInstance } from 'antd';
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 
-import { useLoadDeptTree } from '../hooks/loadDeptTreeHook';
+import { useDeptTree } from '@/hooks/useDeptTree';
 import { INIT_SEARCH_QUERY_DATA } from '../model';
 import type { TankListSearchValues } from '../model';
 
@@ -14,7 +14,7 @@ interface SearchFormProps {
 
 export function SearchForm(actions: SearchFormProps) {
   const searchFormRef = useRef<FormInstance>(null);
-  const { deptTree } = useLoadDeptTree();
+  const { deptTree } = useDeptTree();
 
   const onReset = () => {
     searchFormRef.current?.resetFields();

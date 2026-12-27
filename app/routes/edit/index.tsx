@@ -2,6 +2,7 @@ import { Collapse, Form, Button, Space, Card, Spin } from 'antd';
 import { useNavigate } from 'react-router';
 
 import { PAGE_TITLE_WITH_TYPE } from './model';
+import type { TankFormValues } from './model';
 import { TankForm } from './components/TankForm';
 import { TankDetail } from './components/TankDetail';
 import { TankWorkStepTable } from './components/TankWorkStepTable';
@@ -13,8 +14,10 @@ export function meta() {
 
 export default function EditPage() {
   const navigate = useNavigate();
-  const { pageType, loading, detailLoading, extraFormData, formOptions, formRef, setExtraFormData, onSubmit } =
+  const { pageType, loading, detailLoading, detailData, extraFormData, formOptions, formRef, setExtraFormData, onSubmit } =
     useEditPage();
+  // 详情页不依赖选项数据；编辑/新增模式需等选项加载完再交互
+  const pageLoading = detailLoading || (pageType !== 'detail' && formOptions.loading);
 
   const collapseProps = [
     {
@@ -22,7 +25,7 @@ export default function EditPage() {
       label: '项目基本信息',
       children:
         pageType === 'detail' ? (
-          <TankDetail extraFormData={extraFormData} />
+          <TankDetail extraFormData={detailData} />
         ) : (
           <TankForm formOptions={formOptions} formRef={formRef} setExtraFormData={setExtraFormData} />
         ),
@@ -53,10 +56,10 @@ export default function EditPage() {
               <Button onClick={() => navigate(-1)}>返回</Button>
               {pageType !== 'detail' && (
                 <>
-                  <Button type='primary' loading={loading} disabled={detailLoading} onClick={() => onSubmit()}>
+                  <Button type='primary' loading={loading} disabled={pageLoading} onClick={() => onSubmit()}>
                     保存预约
                   </Button>
-                  <Button type='primary' loading={loading} disabled={detailLoading} onClick={() => onSubmit(true)}>
+                  <Button type='primary' loading={loading} disabled={pageLoading} onClick={() => onSubmit(true)}>
                     提交预约
                   </Button>
                 </>
@@ -65,8 +68,8 @@ export default function EditPage() {
           </div>
         }
       >
-        <Spin spinning={detailLoading}>
-          <Form ref={formRef} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
+        <Spin spinning={pageLoading}>
+          <Form<TankFormValues> ref={formRef} labelCol={{ flex: '140px' }} wrapperCol={{ flex: 1 }}>
             <Collapse ghost items={collapseProps} defaultActiveKey={['baseInfo', 'workflow']} />
           </Form>
         </Spin>

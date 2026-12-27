@@ -9,10 +9,11 @@ import { useAuthStore } from '~/stores';
 import { createTankProject, getTankAgainDetail, getTankDetail, submitTankProject } from '~/api';
 import type { TankWorkDto } from '@/api/types';
 import { useLoadFormOption } from './loadOptionHook';
-import { FORM_FIELD_NAMES, PAGE_TITLE_WITH_TYPE, type EditPageType } from '../model';
+import { FORM_FIELD_NAMES, getExtraFormData, PAGE_TITLE_WITH_TYPE } from '../model';
+import type { EditPageType, TankExtraFormData, TankFormValues } from '../model';
 
 export function useEditPage() {
-  const formRef = useRef<FormInstance>(null);
+  const formRef = useRef<FormInstance<TankFormValues>>(null);
 
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -22,7 +23,10 @@ export function useEditPage() {
   const pageType = (searchParams.get('pageType') as EditPageType) || 'create';
   document.title = PAGE_TITLE_WITH_TYPE[pageType];
 
-  const [extraFormData, setExtraFormData] = useImmer<Partial<TankWorkDto>>({});
+  // 详情展示用的完整数据（只读）
+  const [detailData, setDetailData] = useState<Partial<TankWorkDto>>({});
+  // 可编辑的非表单字段（步骤、培训、附件等）
+  const [extraFormData, setExtraFormData] = useImmer<TankExtraFormData>({});
   const formOptions = useLoadFormOption();
 
   const { userInfo } = useAuthStore();
@@ -33,7 +37,7 @@ export function useEditPage() {
     // 初始化 form 表单的值
     formRef.current?.setFieldsValue({
       applyUnit: userInfo?.mainDeptId,
-      applicantName: userInfo?.sysUser?.name,
+      applicantName: userInfo?.sysUser?.name ?? undefined,
     });
     setExtraFormData((draft) => {
       draft.id = id;
@@ -49,25 +53,30 @@ export function useEditPage() {
       let detailData: Partial<TankWorkDto> = {};
       if (pageType === 'reapply') {
         const result = await getTankAgainDetail(id);
-        result.data.workStepList?.forEach((stepItem) => {
-          stepItem.checklistId = undefined;
-          stepItem.checklistName = undefined;
-          stepItem.ticketTypes = [];
-          stepItem.ticketTypesName = [];
-          stepItem.workTrainList = [];
-          // 因为再次预约时要清除部分字段，所以这些字段是可编辑的
-          stepItem.isEditable = true;
-        });
-        result.data.cbsWorkTrainList = [];
-        detailData = result.data;
+        const { workStepList, ...restDetail } = result.data;
+        detailData = {
+          ...restDetail,
+          cbsWorkTrainList: [],
+          workStepList: workStepList?.map((stepItem) => ({
+            ...stepItem,
+            checklistId: undefined,
+            checklistName: undefined,
+            ticketTypes: [],
+            ticketTypesName: [],
+            workTrainList: [],
+            // 因为再次预约时要清除部分字段，所以这些字段是可编辑的
+            isEditable: true,
+          })),
+        };
       } else {
         const result = await getTankDetail(id);
         detailData = result.data;
       }
-      setExtraFormData(detailData);
-      const initFormData: Partial<Record<keyof TankWorkDto, unknown>> = {};
+      setDetailData(detailData);
+      setExtraFormData(getExtraFormData(detailData));
+      const initFormData: Partial<TankFormValues> = {};
       FORM_FIELD_NAMES.forEach((field) => {
-        initFormData[field] = detailData[field];
+        (initFormData as Record<string, unknown>)[field] = detailData[field];
       });
       // DatePicker 的值必须是 dayjs 对象；空值传 undefined，避免 dayjs(undefined) 变成当前时间
       initFormData.preStartTime = detailData.preStartTime ? dayjs(detailData.preStartTime) : undefined;
@@ -90,7 +99,7 @@ export function useEditPage() {
     try {
       setLoading(true);
       await form.validateFields();
-      const formValues = form.getFieldsValue(true);
+      const formValues = form.getFieldsValue();
       const payload = {
         ...extraFormData,
         ...formValues,
@@ -121,6 +130,7 @@ export function useEditPage() {
     pageType,
     loading,
     detailLoading,
+    detailData,
     extraFormData,
     formOptions,
     formRef,
